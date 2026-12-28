@@ -1,7 +1,5 @@
-import { useState } from 'react';
 import { Link } from 'react-router';
-import { useQueryClient } from '@tanstack/react-query';
-import { SuccessSchema, type Connection } from '@xueersi/contracts';
+import type { Connection } from '@xueersi/contracts';
 import {
   ChevronRight,
   LockKeyhole,
@@ -20,7 +18,6 @@ import {
 } from '@/components/ui/card';
 import { StatusBadge } from '@/components/workbench/shared';
 import { ThemeControl } from '@/components/workbench/theme-provider';
-import { mutateJson } from '@/lib/api';
 
 type Context = {
   connected: Extract<Connection, { status: 'connected' }> | null;
@@ -108,28 +105,19 @@ export function SettingsPage({
   expired,
   refresh,
   familyLink,
+  pendingRemoval,
+  disconnectError,
+  disconnecting,
+  disconnect,
 }: Context & {
   expired: boolean;
   refresh: () => Promise<unknown>;
   familyLink: string;
+  pendingRemoval: boolean;
+  disconnectError: boolean;
+  disconnecting: boolean;
+  disconnect: () => Promise<void>;
 }) {
-  const client = useQueryClient();
-  const [disconnectError, setDisconnectError] = useState('');
-  const [disconnecting, setDisconnecting] = useState(false);
-  async function disconnect() {
-    setDisconnecting(true);
-    setDisconnectError('');
-    try {
-      await mutateJson('/api/v1/session', 'DELETE', SuccessSchema);
-      await client.cancelQueries({ queryKey: ['real-homework'] });
-      client.removeQueries({ queryKey: ['real-homework'] });
-      await refresh();
-    } catch {
-      setDisconnectError('无法删除本机会话，请检查服务后重试');
-    } finally {
-      setDisconnecting(false);
-    }
-  }
   return (
     <>
       <header className="page-heading">
@@ -197,7 +185,16 @@ export function SettingsPage({
           <p className="text-muted-foreground">
             非学而思官方产品 · 创建真实作业前须逐条预览并确认。
           </p>
-          {disconnectError && <p role="alert">{disconnectError}</p>}
+          {!demo &&
+            (pendingRemoval ? (
+              <p role="alert">
+                连接已断开，但本机凭据尚未确认清除。请检查本机存储后重试，勿依赖重启来清除凭据。
+              </p>
+            ) : disconnectError ? (
+              <p role="alert">
+                未能确认本机会话删除结果，请刷新连接状态后核对。
+              </p>
+            ) : null)}
         </CardContent>
         {!demo && (
           <CardFooter className="connection-actions">
@@ -210,14 +207,18 @@ export function SettingsPage({
               <RefreshCw data-icon="inline-start" />
               刷新连接状态
             </Button>
-            {connected && (
+            {(connected || pendingRemoval || disconnecting) && (
               <Button
                 size="touch"
                 variant="destructive"
                 onClick={() => void disconnect()}
                 disabled={disconnecting}
               >
-                {disconnecting ? '正在删除会话…' : '断开并删除本机会话'}
+                {disconnecting
+                  ? '正在删除会话…'
+                  : pendingRemoval
+                    ? '重试清除本机凭据'
+                    : '断开并删除本机会话'}
               </Button>
             )}
           </CardFooter>

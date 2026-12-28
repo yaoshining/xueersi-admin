@@ -76,9 +76,12 @@ pnpm dev:extension
 | `GET/POST /api/v1/agent/drafts`         | 当前孩子草稿及版本；幂等创建、原子版本更新 |
 | `POST /api/v1/drafts/import`            | 事务导入，冲突不覆盖，重复内容幂等         |
 | `POST /api/v1/session/renewal`          | 指定扩展配对后验证并加密保存续期凭据       |
-| `POST/DELETE /api/v1/session`           | 一次性配对交接／删除本机会话               |
+| `POST /api/v1/session`                  | 一次性配对交接                             |
+| `DELETE /api/v1/session`                | 按请求体中的 `sessionId` 删除本机会话      |
 
 `POST /api/v1/session/pairing` 仅允许配置的扩展后台申请短期一次性配对，不向普通网页开放。
+
+删除会话时，目标 ID 不匹配返回 `409`，不会删除新会话。如果内存已断开但本机凭据清除失败，API 返回 `503`，设置页会提示检查本机存储并重试。不要把「未连接」或重启服务当作凭据已清除的确认。
 
 草稿默认保存到项目 `data/drafts.sqlite`；`DATABASE_PATH` 可指定路径，测试使用 `:memory:`。数据库迁移随构建部署。浏览器旧草稿通过“导入到本机后端”按钮导入，原件保留作备份；不会自动覆盖已编辑记录。目标时长支持不限及 10、15、20、30、40、50、60 分钟，提交要求支持不限、图片、音频、视频、音频或视频。旧数据缺少选项时保持“未设置”。业务日期为 `Asia/Shanghai`。
 

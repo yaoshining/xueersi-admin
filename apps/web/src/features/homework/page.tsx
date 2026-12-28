@@ -1,16 +1,17 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   BusinessDateSchema,
   ConnectionSchema,
   HealthSchema,
+  SuccessSchema,
 } from '@xueersi/contracts';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { StatePanel } from '@/components/workbench/shared';
 import { Workspace } from '@/components/workbench/workspace';
-import { getJson } from '@/lib/api';
+import { getJson, mutateJson } from '@/lib/api';
 import { useAgentTools } from '../agent/use-agent';
 import { AgentReview } from '../agent/review';
 import { BatchSyncPage } from './batch-sync';
@@ -86,6 +87,33 @@ export function HomeworkPage() {
     enabled: isSchedule,
   });
   const refetchConnection = connection.refetch;
+  const pendingRemovalId =
+    !connection.isError && connection.data?.status === 'disconnected'
+      ? connection.data.pendingRemovalId
+      : undefined;
+  const removalInFlight = useRef(false);
+  const [disconnecting, setDisconnecting] = useState(false);
+  const [disconnectError, setDisconnectError] = useState(false);
+  async function disconnect() {
+    const sessionId = pendingRemovalId ?? connected?.sessionId;
+    if (demo || !sessionId || removalInFlight.current) return;
+    removalInFlight.current = true;
+    setDisconnecting(true);
+    setDisconnectError(false);
+    try {
+      await mutateJson('/api/v1/session', 'DELETE', SuccessSchema, {
+        sessionId,
+      });
+      await queryClient.cancelQueries({ queryKey: ['real-homework'] });
+      queryClient.removeQueries({ queryKey: ['real-homework'] });
+    } catch {
+      setDisconnectError(true);
+    } finally {
+      await refetchConnection();
+      removalInFlight.current = false;
+      setDisconnecting(false);
+    }
+  }
   useEffect(() => {
     if (!demo && isSchedule && homework.isError) void refetchConnection();
   }, [
@@ -157,6 +185,7 @@ export function HomeworkPage() {
           setDate={(value) => updateFilters({ date: value })}
           href={href}
           taskId={taskMatch?.[1]}
+          boardDate={boardDate}
           demo={demo}
           setDemo={setDemo}
           state={
@@ -209,18 +238,26 @@ export function HomeworkPage() {
           demo={demo}
         />
       );
-    if (location.pathname === '/drafts/new' || editMatch)
+    if (location.pathname === '/drafts/new' || editMatch) {
+      // Cached identity is only for the local form, not authorization.
+      const editorContext = demo
+        ? current
+        : connection.data?.status === 'connected'
+          ? connection.data.child
+          : undefined;
+      const editorChild = editorContext ?? current;
       return (
         <DraftEditor
-          key={`${location.pathname}:${demo}:${child}`}
+          key={`${location.pathname}:${demo}:${editorChild.value}`}
           href={href}
           id={editMatch?.[1]}
           date={date}
-          child={child}
-          childOptions={childOptions}
-          draftChild={draftChild}
+          child={editorChild.value}
+          childOptions={demo ? childOptions : [editorChild]}
+          draftChild={editorContext?.value}
         />
       );
+    }
     if (location.pathname === '/sync/batch')
       return <BatchSyncPage key={location.search} href={href} demo={demo} />;
     if (location.pathname === '/sync')
@@ -244,6 +281,10 @@ export function HomeworkPage() {
           expired={expired}
           refresh={refetchConnection}
           familyLink={href('/family')}
+          pendingRemoval={!!pendingRemovalId}
+          disconnectError={disconnectError}
+          disconnecting={disconnecting}
+          disconnect={disconnect}
         />
       );
     return (

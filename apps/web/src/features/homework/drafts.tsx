@@ -756,7 +756,7 @@ export function DraftEditor(props: {
 }) {
   const query = useDrafts();
   if (query.isPending) return <p role="status">正在读取草稿…</p>;
-  if (query.isError)
+  if (!query.data)
     return (
       <StatePanel title="草稿读取失败" description="请确认本机服务已启动。">
         <Button size="touch" onClick={() => void query.refetch()}>

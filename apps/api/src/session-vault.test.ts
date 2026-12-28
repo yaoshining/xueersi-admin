@@ -56,6 +56,69 @@ it('拒绝篡改、错误密钥、宽权限及符号链接', () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+it('会话删除验证目标，凭据清除失败可重试且不能影响后继会话', async () => {
+  const { buildApp } = await import('./app');
+  const { ReadonlyTalAdapter } = await import('@xueersi/tal-adapter');
+  let fail = true;
+  let saved: unknown = session;
+  const adapter = new ReadonlyTalAdapter({
+    transport: async () => ({ mode: 'real', items: [] }),
+    vault: {
+      load: () => saved,
+      save: (value) => {
+        saved = value;
+      },
+      clear: () => {
+        if (fail) throw new Error('synthetic storage error');
+        saved = null;
+      },
+    },
+  });
+  const app = await buildApp({ adapter });
+  const remove = (sessionId?: string) =>
+    app.inject({
+      method: 'DELETE',
+      url: '/api/v1/session',
+      headers: { 'x-local-request': '1' },
+      ...(sessionId ? { payload: { sessionId } } : {}),
+    });
+  const id = () => {
+    const state = adapter.connection();
+    if (state.status !== 'connected')
+      throw new Error('expected synthetic session');
+    return state.sessionId;
+  };
+  try {
+    const old = id();
+    expect((await remove()).statusCode).toBe(400);
+    expect(id()).toBe(old);
+    expect((await remove(old)).statusCode).toBe(503);
+    expect((await app.inject('/api/v1/connection')).json()).toMatchObject({
+      status: 'disconnected',
+      canRead: false,
+      canWrite: false,
+      pendingRemovalId: old,
+    });
+    expect(saved).not.toBeNull();
+    fail = false;
+    expect((await remove(old)).statusCode).toBe(200);
+    expect(saved).toBeNull();
+
+    adapter.accept(adapter.issuePairing(), session);
+    const next = id();
+    fail = true;
+    expect((await remove(next)).statusCode).toBe(503);
+    adapter.accept(adapter.issuePairing(), session);
+    const latest = id();
+    fail = false;
+    expect((await remove(next)).statusCode).toBe(409);
+    expect(id()).toBe(latest);
+    expect(saved).not.toBeNull();
+  } finally {
+    await app.close();
+  }
+});
+
 it('API 正常关闭恢复真实模式，DELETE 后重启不恢复', async () => {
   const { buildApp } = await import('./app');
   const { ReadonlyTalAdapter } = await import('@xueersi/tal-adapter');
@@ -110,6 +173,7 @@ it('API 正常关闭恢复真实模式，DELETE 后重启不恢复', async () =>
             method: 'DELETE',
             url: '/api/v1/session',
             headers: { 'x-local-request': '1' },
+            payload: { sessionId: state.sessionId },
           })
         ).statusCode,
       ).toBe(200);

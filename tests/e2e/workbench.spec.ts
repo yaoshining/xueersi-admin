@@ -20,6 +20,12 @@ const task = {
 };
 const tasks = [
   { ...task, id: 'yesterday', date: '2026-10-31', content: '抄写第六课生字' },
+  {
+    ...task,
+    id: 'yesterday-review',
+    date: '2026-10-31',
+    content: '复习前一天的生字',
+  },
   task,
   {
     ...task,
@@ -155,6 +161,12 @@ test('三日看板跨月只读，刷新相邻日详情可回到原看板，失�
   await expect(page.getByRole('button', { name: '删除这条作业' })).toHaveCount(
     0,
   );
+  if (!isMobile) {
+    await page
+      .getByRole('link', { name: '查看作业：复习前一天的生字' })
+      .click();
+    await expect(detail).toContainText('复习前一天的生字');
+  }
   await page.getByRole('link', { name: '返回作业列表' }).click();
   await expect(page).toHaveURL(/date=2026-11-01/);
   await expect(days.first()).toContainText('有遗漏');

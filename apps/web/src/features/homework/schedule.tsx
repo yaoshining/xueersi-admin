@@ -30,6 +30,7 @@ type ScheduleProps = {
   href: (path: string, change?: Record<string, string>) => string;
   back: string;
   taskId?: string;
+  boardDate?: string;
   demo: boolean;
   setDemo: (value: boolean) => void;
   state: 'pending' | 'success' | 'error' | 'disconnected' | 'connection-error';
@@ -122,6 +123,7 @@ export function Schedule({
   href,
   back,
   taskId,
+  boardDate,
   demo,
   setDemo,
   state,
@@ -141,7 +143,7 @@ export function Schedule({
   const taskLink = (item: Homework) =>
     href(`/homework/${encodeURIComponent(item.id)}`, {
       date: item.date,
-      boardDate: board ? date : '',
+      boardDate: board ? date : (boardDate ?? ''),
     });
   function close() {
     setClosed(true);
