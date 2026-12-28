@@ -3,6 +3,8 @@ import {
   businessToday,
   weekDates,
   shiftDate,
+  scheduleDates,
+  pendingTargetMinutes,
   visibleHomework,
   readDrafts,
   saveDraft,
@@ -42,6 +44,30 @@ describe('日期与任务隔离', () => {
     ]);
     expect(shiftDate('2026-12-31', 1)).toBe('2027-01-01');
   });
+  it('日清单只读一天，看板包含前后两天，可跨年、跨闰日', () => {
+    expect(scheduleDates('2027-01-01', false)).toEqual(['2027-01-01']);
+    expect(scheduleDates('2027-01-01', true)).toEqual([
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-02',
+    ]);
+    expect(scheduleDates('2028-03-01', true)[0]).toBe('2028-02-29');
+  });
+
+  it('目标总时长只统计待完成项，未提供或不限时不猜测', () => {
+    const task = { ...draft, status: 'pending' as const, targetMinutes: 20 };
+    const done = { ...task, status: 'completed' as const };
+    expect(
+      pendingTargetMinutes([task, { ...task, targetMinutes: 15 }, done]),
+    ).toBe(35);
+    expect(pendingTargetMinutes([done])).toBeNull();
+    for (const targetMinutes of [0, null, undefined]) {
+      expect(
+        pendingTargetMinutes([task, { ...task, targetMinutes }]),
+      ).toBeNull();
+    }
+  });
+
   it('不同日期和孩子不能看到旧条件下的任务', () => {
     const items = [
       {

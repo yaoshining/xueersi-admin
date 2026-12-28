@@ -1,0 +1,407 @@
+/* 草稿、同步、会话和设备使用一致的状态及核对区。 */
+[data-tone='success'] {
+  --tone: var(--status-success);
+  --tint: var(--status-success-bg);
+}
+[data-tone='warning'] {
+  --tone: var(--status-warning);
+  --tint: var(--status-warning-bg);
+}
+[data-tone='error'] {
+  --tone: var(--destructive);
+  --tint: var(--status-error-bg);
+}
+[data-tone='info'] {
+  --tone: var(--status-info);
+  --tint: var(--status-info-bg);
+}
+.status-badge {
+  height: auto;
+  max-width: 100%;
+  border-radius: 9px;
+  padding: 4px 10px;
+  color: var(--tone);
+  background: var(--tint);
+  white-space: normal;
+  font-size: 0.8125rem;
+}
+.page-note,
+.record-card time {
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+}
+.form-card-header,
+.batch-actions,
+.connection-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+}
+.draft-toolbar,
+.draft-grid,
+.sync-records {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.draft-tabs {
+  gap: 30px;
+  border-bottom: 1px solid var(--border);
+  width: 100%;
+  border-radius: 0;
+}
+.draft-tabs button {
+  font-size: 1.0625rem;
+  color: var(--muted-foreground);
+  min-height: 52px;
+  padding-inline: 6px;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+}
+.draft-tabs button[aria-pressed='true'] {
+  border-color: var(--primary);
+  color: var(--brand);
+  background: transparent;
+}
+.batch-actions {
+  gap: 6px;
+}
+.batch-actions button:first-child {
+  margin-left: -12px;
+}
+.batch-actions + p {
+  margin-top: -10px;
+  font-size: 0.8125rem;
+}
+.draft-item {
+  gap: 20px;
+  padding-top: 20px;
+}
+.draft-item [data-slot='card-title'] {
+  font-size: 1.25rem;
+}
+.draft-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.draft-copy p:first-child {
+  font-size: 1.1875rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.draft-actions,
+.draft-editor [data-slot='card-footer'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-inline: var(--card-spacing);
+  padding: 12px 0;
+}
+.draft-actions [data-slot='toggle'] {
+  color: var(--brand);
+}
+.draft-actions [aria-pressed='true'] {
+  background: var(--accent);
+}
+.draft-actions [data-size='icon-touch'] {
+  color: var(--destructive);
+}
+.draft-actions .draft-sync {
+  margin-left: auto;
+}
+.delete-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.delete-confirm p {
+  width: 100%;
+  color: var(--destructive);
+}
+.draft-editor [data-slot='field-group'] {
+  row-gap: 30px;
+}
+.draft-editor [data-slot='field-label'] {
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+}
+.draft-editor :is([data-slot='select-trigger'], input, textarea) {
+  min-width: 0;
+  min-height: 46px;
+  border-radius: 12px;
+  background: var(--background);
+  font-size: 1rem;
+}
+.draft-editor textarea {
+  background: var(--paper);
+  line-height: 1.7;
+  font-size: 1.125rem;
+  min-height: 142px;
+  max-height: 50dvh;
+  padding: 16px;
+}
+#content-help {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: space-between;
+}
+.draft-editor [data-slot='card-footer'] {
+  padding-block: 24px;
+  gap: 14px;
+}
+.draft-editor [data-slot='button'] {
+  min-width: 106px;
+  height: 46px;
+}
+.draft-editor [type='submit'] {
+  min-width: 156px;
+}
+
+.record-card {
+  gap: 16px;
+  padding-block: 24px;
+}
+.record-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--tone);
+  font-size: 1.125rem;
+}
+.record-card svg,
+.agent-notice svg,
+.connection-options svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.agent-notice,
+.persistence {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted-foreground);
+}
+.agent-notice[data-ready],
+.persistence {
+  color: var(--status-success);
+}
+.review-summary dl {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+}
+.review-summary dl > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 16px;
+}
+.review-summary dd {
+  text-align: right;
+}
+.review-summary dt,
+.review-summary p:first-child {
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+}
+.review-summary p:last-child {
+  margin-top: 8px;
+  font-size: 1.125rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.review-warning {
+  margin-top: 36px;
+  font-size: 0.9375rem;
+  color: var(--status-warning);
+}
+.review-warning[data-delete] {
+  color: var(--destructive);
+}
+.review-actions {
+  border: none;
+  padding-top: 0;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.review-actions [data-variant='destructive'] {
+  background: var(--destructive);
+  color: var(--primary-foreground);
+}
+.review-card + .sync-records {
+  border-top: 1px solid var(--border);
+  padding-top: 26px;
+  margin-top: 20px;
+}
+
+.family-list > div {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px 16px;
+  border-top: 1px solid var(--border);
+  padding-block: 23px;
+}
+.family-list img,
+.family-list svg {
+  grid-row: 1/3;
+  justify-self: center;
+}
+.family-list svg {
+  width: 24px;
+  height: 24px;
+  color: var(--brand);
+}
+.family-list dt {
+  grid-column: 2;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.family-list dd:first-of-type {
+  grid-column: 2;
+  font-size: 1.125rem;
+}
+.family-list dd:last-of-type {
+  grid-column: 3;
+  grid-row: 1/3;
+}
+.connection-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 0.9375rem;
+  line-height: 1.7;
+}
+.family-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--brand);
+  border-top: 1px solid var(--border);
+  margin-top: 10px;
+  padding-top: 12px;
+  min-height: 56px;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.family-link:hover {
+  text-decoration: underline;
+}
+.connection-actions {
+  border: none;
+  padding-top: 0;
+}
+@media (max-width: 700px) {
+  .page-note,
+  .record-card time,
+  .batch-actions + p,
+  #content-help {
+    font-size: 0.8125rem;
+  }
+  .status-badge {
+    font-size: 0.75rem;
+    padding: 4px 7px;
+  }
+  .draft-grid,
+  .draft-toolbar,
+  .sync-records {
+    gap: 14px;
+  }
+  .draft-tabs {
+    gap: 20px;
+  }
+  .draft-tabs button {
+    min-height: 46px;
+    font-size: 0.9375rem;
+  }
+  .draft-item,
+  .record-card {
+    gap: 11px;
+    padding-top: 16px;
+  }
+  .record-card {
+    padding-bottom: 16px;
+  }
+  .draft-item [data-slot='card-title'],
+  .draft-copy p:first-child,
+  .record-card h3 {
+    font-size: 1rem;
+  }
+  .draft-item .subject-icon {
+    width: 34px;
+  }
+  .draft-actions {
+    gap: 4px;
+    padding-block: 10px;
+  }
+  .draft-actions [data-variant='ghost'] {
+    padding-inline: 4px;
+  }
+  .draft-actions .draft-sync {
+    padding-inline: 10px;
+  }
+  .draft-editor [data-slot='field-group'] {
+    row-gap: 16px;
+  }
+  .draft-editor [data-slot='field-label'],
+  .review-summary dt,
+  .review-summary p:first-child,
+  .review-warning,
+  .connection-options,
+  .agent-notice {
+    font-size: 0.875rem;
+  }
+  .draft-editor textarea {
+    min-height: 96px;
+    padding: 10px 12px;
+    font-size: 1rem;
+  }
+  .draft-editor [data-slot='card-footer'] {
+    padding-block: 10px 16px;
+    border: 0;
+  }
+  .draft-editor [type='submit'] {
+    min-width: 130px;
+  }
+  .review-summary dl {
+    gap: 14px;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+  }
+  .review-summary p:last-child {
+    font-size: 1rem;
+  }
+  .review-warning {
+    margin-top: 18px;
+  }
+  .review-actions,
+  .connection-actions {
+    gap: 8px;
+  }
+  .review-actions [data-slot='button'],
+  .connection-actions [data-slot='button'] {
+    padding-inline: 10px;
+  }
+  .family-list > div {
+    gap: 5px 10px;
+    padding-block: 20px;
+  }
+  .family-list dd:first-of-type {
+    font-size: 1rem;
+  }
+}

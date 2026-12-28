@@ -1,10 +1,5 @@
-import {
-  CalendarTask,
-  ExpandedCalendarDay,
-  orderedDayTasks,
-} from './calendar-preview';
+import { CalendarTask, ExpandedCalendarDay } from './calendar-preview';
 import { useRef, useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import {
   ChevronLeft,
@@ -13,16 +8,16 @@ import {
   Minimize,
   RefreshCw,
 } from 'lucide-react';
-import { RealHomeworkResponseSchema, type Homework } from '@xueersi/contracts';
+import { useHomework } from './use-homework';
 import { Button } from '@/components/ui/button';
 import { StatePanel } from '@/components/workbench/shared';
-import { getJson } from '@/lib/api';
 import { businessToday } from './model';
 import {
   monthDates,
   shiftMonth,
   daySummary,
   monthSummary,
+  orderedDayTasks,
 } from './calendar-model';
 const labels = {
   empty: '无任务',
@@ -76,50 +71,15 @@ export function TaskCalendar({
     document.addEventListener('fullscreenchange', changed);
     return () => document.removeEventListener('fullscreenchange', changed);
   }, []);
-  const data = useQuery({
-    queryKey: [
-      'real-homework',
-      'calendar',
-      demo ? 'demo' : sessionId,
-      child,
-      start,
-      end,
-    ],
-    queryFn: async () => {
-      if (demo) {
-        const make = (
-          day: number,
-          status: 'pending' | 'completed',
-        ): Homework => ({
-          id: `demo-${day}-${status}`,
-          date: dates[Math.min(day, dates.length - 1)],
-          subject: 'math',
-          content: '合成月历任务',
-          status,
-        });
-        return {
-          items: [
-            make(3, 'completed'),
-            make(6, 'completed'),
-            make(6, 'pending'),
-            make(15, 'pending'),
-            make(18, 'completed'),
-          ],
-        };
-      }
-      return getJson(
-        `/api/v1/homework?${new URLSearchParams({ childId: child, date: start, endDate: end })}`,
-        RealHomeworkResponseSchema,
-        65000,
-      );
-    },
-    enabled: demo || !!sessionId,
-    retry: false,
-    gcTime: 0,
+  const data = useHomework({
+    date: start,
+    endDate: end,
+    child,
+    sessionId,
+    demo,
   });
-  const ready = (demo || !!sessionId) && data.isSuccess && !data.isError;
-  const items = ready ? data.data.items : [],
-    summary = monthSummary(items, date, today);
+  const items = data.isSuccess ? data.data : [];
+  const summary = monthSummary(items, date, today);
   const leading = (new Date(`${start}T00:00:00Z`).getUTCDay() + 6) % 7;
   async function toggleFullscreen() {
     try {
@@ -134,34 +94,23 @@ export function TaskCalendar({
   }
   return (
     <section ref={root} className="task-calendar" aria-label="任务总览" data-ui>
-      <header className="calendar-page-heading">
+      <header className="page-heading">
         <div>
           <h1>任务总览</h1>
           <p className="text-muted-foreground">按月核对安排，及时发现遗漏。</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            size="touch"
-            onClick={() => void data.refetch()}
-            disabled={data.isFetching || (!demo && !sessionId)}
-          >
-            <RefreshCw data-icon="inline-start" />
-            刷新
-          </Button>
-          <Button
-            variant="outline"
-            size="touch"
-            onClick={() => void toggleFullscreen()}
-          >
-            {fullscreen ? (
-              <Minimize data-icon="inline-start" />
-            ) : (
-              <Maximize data-icon="inline-start" />
-            )}
-            {fullscreen ? '退出全屏' : '全屏总览'}
-          </Button>
-        </div>
+        <Button
+          variant="outline"
+          size="touch"
+          onClick={() => void toggleFullscreen()}
+        >
+          {fullscreen ? (
+            <Minimize data-icon="inline-start" />
+          ) : (
+            <Maximize data-icon="inline-start" />
+          )}
+          {fullscreen ? '退出全屏' : '全屏总览'}
+        </Button>
       </header>
       {fullscreenError && <p role="status">{fullscreenError}</p>}
       <div className="calendar-month-toolbar">
@@ -186,13 +135,25 @@ export function TaskCalendar({
             <ChevronRight />
           </Button>
         </div>
-        <Button
-          variant="outline"
-          size="touch"
-          onClick={() => changeDate(today)}
-        >
-          本月
-        </Button>
+        <div className="calendar-actions">
+          <Button
+            variant="outline"
+            size="touch"
+            aria-label="刷新"
+            onClick={() => void data.refetch()}
+            disabled={data.isFetching || (!demo && !sessionId)}
+          >
+            <RefreshCw aria-hidden="true" />
+            <span>刷新</span>
+          </Button>
+          <Button
+            variant="outline"
+            size="touch"
+            onClick={() => changeDate(today)}
+          >
+            本月
+          </Button>
+        </div>
       </div>
       {!demo && !sessionId ? (
         <StatePanel
@@ -215,12 +176,12 @@ export function TaskCalendar({
           <div className="calendar-overview" aria-label="本月统计">
             <dl className="calendar-summary">
               {[
-                ['任务总数', summary.total],
-                ['已完成', summary.completed],
-                ['全部完成天数', summary.completeDays],
-                ['有遗漏天数', summary.missedDays],
-              ].map(([label, value]) => (
-                <div key={label}>
+                ['任务总数', summary.total, 'total'],
+                ['已完成', summary.completed, 'complete'],
+                ['全部完成天数', summary.completeDays, 'days'],
+                ['有遗漏天数', summary.missedDays, 'missed'],
+              ].map(([label, value, state]) => (
+                <div key={label} data-state={state}>
                   <dt>{label}</dt>
                   <dd>{value}</dd>
                 </div>
@@ -228,6 +189,9 @@ export function TaskCalendar({
             </dl>
             {summary.total > 0 ? (
               <div className="calendar-progress">
+                <span>
+                  已完成 {summary.completed} / {summary.total} 项
+                </span>
                 <progress
                   aria-label="本月作业完成进度"
                   value={summary.completed}
@@ -236,18 +200,11 @@ export function TaskCalendar({
                 />
                 <span>
                   {Math.round((summary.completed / summary.total) * 100)}%
-                  已完成
                 </span>
               </div>
             ) : (
               <p className="calendar-empty-month">本月暂无任务</p>
             )}
-          </div>
-          <div className="calendar-legend">
-            <span data-state="complete">全部完成</span>
-            <span data-state="missed">有遗漏（过去日期）</span>
-            <span data-state="pending">待完成</span>
-            <span>无任务</span>
           </div>
           {expandedDay && (
             <ExpandedCalendarDay
@@ -303,16 +260,15 @@ export function TaskCalendar({
                         {day === today && <small>今天</small>}
                       </span>
                     </Link>
-                    <div className="month-day-summary">
-                      <span className="month-day-state">{label}</span>
-                      {d.total > 0 && (
-                        <small>
-                          {d.completed}/{d.total} 完成
-                        </small>
-                      )}
-                    </div>
                     {d.total > 0 && (
                       <>
+                        <div className="month-day-summary">
+                          <span>
+                            {d.completed}/{d.total}
+                            <span className="completion-unit"> 完成</span>
+                          </span>
+                          <span className="month-day-state">{label}</span>
+                        </div>
                         <ul
                           className="calendar-day-tasks"
                           data-single={tasks.length === 1 ? true : undefined}
@@ -365,8 +321,15 @@ export function TaskCalendar({
               })}
             </div>
           </div>
-          <p className="text-sm text-muted-foreground">
-            点击数量展开当天任务，点击任务查看详情。遗漏指过去日期仍未完成；统计以官方当前返回记录为准。
+          <div className="calendar-legend">
+            <span data-state="complete">全部完成</span>
+            <span data-state="missed">有遗漏</span>
+            <span data-state="pending">待完成</span>
+            <span data-state="empty">无任务</span>
+          </div>
+          <p className="page-note">
+            点击数量展开当天任务，点击任务查看详情。遗漏指过去日期仍未完成；
+            {demo ? '当前仅统计演示作业。' : '统计以官方当前返回记录为准。'}
           </p>
         </>
       )}

@@ -9,7 +9,8 @@ import {
 } from '@xueersi/contracts';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/workbench/shared';
+import { ArrowLeft } from 'lucide-react';
 import {
   Card,
   CardHeader,
@@ -18,7 +19,7 @@ import {
   CardContent,
   CardFooter,
 } from '@/components/ui/card';
-import { Summary, statusLabels, syncRequest } from './sync';
+import { ResultBadge, Summary, syncRequest } from './sync';
 export function BatchSyncPage({
   href,
   demo,
@@ -107,6 +108,7 @@ export function BatchSyncPage({
           size="touch"
           render={<Link to={href('/drafts')} />}
         >
+          <ArrowLeft data-icon="inline-start" />
           返回草稿列表
         </Button>
       </header>
@@ -150,25 +152,23 @@ export function BatchSyncPage({
             </Alert>
           )}
           {preview.data && (
-            <div className="mt-6 flex flex-col gap-5">
+            <div className="flex flex-col gap-5">
               {preview.data.summaries.map((summary, index) => {
                 const item = result?.items.find(
                   (i) => i.draftId === summary.draft.id,
                 );
                 return (
-                  <Card key={summary.draft.id}>
-                    <CardHeader>
+                  <Card key={summary.draft.id} className="review-card">
+                    <CardHeader className="form-card-header">
                       <CardTitle>
                         作业 {index + 1} / {preview.data.summaries.length}
                       </CardTitle>
-                      {item && (
-                        <CardDescription>
-                          <Badge variant="secondary">
-                            {item.status === 'not_sent'
-                              ? '未发送 · 需要重新预览确认'
-                              : statusLabels[item.status]}
-                          </Badge>
-                        </CardDescription>
+                      {item ? (
+                        <ResultBadge status={item.status} />
+                      ) : (
+                        !consumed && (
+                          <StatusBadge tone="warning">等待本人确认</StatusBadge>
+                        )
                       )}
                     </CardHeader>
                     <CardContent>
@@ -178,10 +178,10 @@ export function BatchSyncPage({
                 );
               })}
               {!consumed && (
-                <Card>
+                <Card className="review-card">
                   <CardHeader>
                     <CardTitle>确认本次批量同步</CardTitle>
-                    <CardDescription>
+                    <CardDescription className="review-warning">
                       预览于{' '}
                       {new Date(preview.data.expiresAt).toLocaleTimeString(
                         'zh-CN',
@@ -189,7 +189,7 @@ export function BatchSyncPage({
                       失效。确认后将创建真实作业，已发送条目无法在本页撤销。
                     </CardDescription>
                   </CardHeader>
-                  <CardFooter className="flex-wrap gap-3">
+                  <CardFooter className="review-actions">
                     <Button
                       size="touch"
                       disabled={busy}

@@ -5,6 +5,22 @@ export const subjects = {
   english: '英语',
   other: '其他',
 };
+export const durationOptions = [
+  { value: 'unset', label: '未设置' },
+  { value: '0', label: '不限' },
+  ...[10, 15, 20, 30, 40, 50, 60].map((value) => ({
+    value: String(value),
+    label: `${value} 分钟`,
+  })),
+];
+export const requirementOptions = [
+  { value: 'unset', label: '未设置' },
+  { value: 'none', label: '不限' },
+  { value: 'image', label: '图片' },
+  { value: 'audio', label: '音频' },
+  { value: 'video', label: '视频' },
+  { value: 'audio-or-video', label: '音频或视频' },
+];
 export const children = [
   { value: 'demo-child-a', label: '示例孩子 A' },
   { value: 'demo-child-b', label: '示例孩子 B' },
@@ -22,6 +38,20 @@ export function shiftDate(date: string, days: number) {
   value.setUTCDate(value.getUTCDate() + days);
   return value.toISOString().slice(0, 10);
 }
+export function scheduleDates(date: string, board: boolean) {
+  return board ? [shiftDate(date, -1), date, shiftDate(date, 1)] : [date];
+}
+
+export function pendingTargetMinutes(items: Homework[]) {
+  let total = 0;
+  for (const item of items) {
+    if (item.status === 'completed') continue;
+    if (!item.targetMinutes) return null;
+    total += item.targetMinutes;
+  }
+  return total || null;
+}
+
 export function weekDates(date: string) {
   const day = new Date(`${date}T12:00:00Z`).getUTCDay();
   const monday = shiftDate(date, -((day + 6) % 7));
@@ -40,9 +70,10 @@ export function visibleHomework(
   items: Homework[],
   date: string,
   child: string,
+  endDate = date,
 ) {
   return child === 'demo-child-a'
-    ? items.filter((item) => item.date === date)
+    ? items.filter((item) => item.date >= date && item.date <= endDate)
     : [];
 }
 export type StoragePort = Pick<Storage, 'getItem' | 'setItem'>;

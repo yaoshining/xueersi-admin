@@ -1,8 +1,8 @@
 import { useRef, type ReactNode } from 'react';
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
-import { Leaf, CloudUpload, type LucideIcon } from 'lucide-react';
-import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { BookOpen, type LucideIcon } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import {
   Empty,
   EmptyHeader,
@@ -56,13 +56,8 @@ export function MotionContent({
 export function Brand() {
   return (
     <div className="brand">
-      <span className="brand-mark">
-        <Leaf aria-hidden="true" />
-      </span>
-      <div>
-        <strong>学伴</strong>
-        <p>家庭作业管理</p>
-      </div>
+      <span className="brand-mark" aria-hidden="true" />
+      <strong>学伴</strong>
     </div>
   );
 }
@@ -72,6 +67,7 @@ export function Choice({
   onChange,
   options,
   icon: Icon,
+  prefix,
   disabled = false,
   id,
 }: {
@@ -80,6 +76,7 @@ export function Choice({
   onChange: (value: string) => void;
   options: { value: string; label: string }[];
   icon?: LucideIcon;
+  prefix?: ReactNode;
   disabled?: boolean;
   id?: string;
 }) {
@@ -93,6 +90,7 @@ export function Choice({
       disabled={disabled}
     >
       <SelectTrigger id={id} aria-label={label} size="touch" className="w-full">
+        {prefix}
         {Icon && <Icon aria-hidden="true" />}
         <SelectValue />
       </SelectTrigger>
@@ -108,6 +106,20 @@ export function Choice({
     </Select>
   );
 }
+export function StatusBadge({
+  tone,
+  children,
+}: {
+  tone: 'success' | 'warning' | 'error' | 'info';
+  children: ReactNode;
+}) {
+  return (
+    <Badge variant="secondary" className="status-badge" data-tone={tone}>
+      {children}
+    </Badge>
+  );
+}
+
 export function StatePanel({
   title,
   description,
@@ -120,19 +132,11 @@ export function StatePanel({
   return (
     <Empty className="min-h-64">
       <EmptyHeader>
+        <BookOpen className="size-10 text-primary" aria-hidden="true" />
         <EmptyTitle>{title}</EmptyTitle>
         <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
       {children && <EmptyContent>{children}</EmptyContent>}
     </Empty>
-  );
-}
-export function SyncStatus() {
-  return (
-    <Alert className="sync-alert">
-      <CloudUpload aria-hidden="true" />
-      <AlertTitle>尚未同步到学习机</AlertTitle>
-      <AlertDescription>草稿保存在本机，未向学习机发送作业。</AlertDescription>
-    </Alert>
   );
 }

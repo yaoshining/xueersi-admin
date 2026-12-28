@@ -11,7 +11,7 @@ import {
 } from '@xueersi/contracts';
 import { Button } from '@/components/ui/button';
 import { getJson } from '@/lib/api';
-import { requirementOptions } from './drafts';
+import { requirementOptions } from './model';
 import { MifengSubmission } from './mifeng';
 export type HomeworkContext = {
   childId: string;

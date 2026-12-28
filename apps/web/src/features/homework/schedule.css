@@ -1,0 +1,885 @@
+/* 卷首图固定纵横比，文字和操作独立排版。 */
+.schedule-heading {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 26px;
+  min-height: clamp(206px, 16.4vw, 236px);
+  padding: 26px var(--page-inset);
+  background: var(--hero);
+  border-bottom: 1px solid var(--border);
+}
+.schedule-title h1 {
+  position: relative;
+  color: var(--brand);
+  font: 700 clamp(2.375rem, 3.2vw, 2.875rem)/1.3 var(--title-font);
+}
+.dark .schedule-title h1 {
+  color: var(--foreground);
+}
+.schedule-title time {
+  position: relative;
+  display: block;
+  margin-top: 6px;
+  color: var(--muted-foreground);
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+.weekday {
+  margin-left: 1em;
+}
+.schedule-actions {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.create-button {
+  min-width: 190px;
+  height: 52px;
+  font-size: 1.0625rem;
+}
+.create-button svg {
+  width: 19px;
+  height: 19px;
+}
+.book-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.scene-art {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
+  aspect-ratio: 860/186;
+}
+.scene-art img {
+  width: 100%;
+  height: 100%;
+}
+.book-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--hero) 22%, transparent 43%);
+}
+/* 将翻页原点对齐原画书脊 (633,151)，缩放不改变页边位置。 */
+.book-binding {
+  position: absolute;
+  left: 73.605%;
+  bottom: 18.817%;
+  width: 9.302%;
+  height: 64.516%;
+  rotate: -7deg;
+  transform-origin: left bottom;
+  perspective: 460px;
+}
+.book-leaf {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background: url('/images/turning-page.svg') center / contain no-repeat;
+}
+.book-paper-gpu {
+  position: absolute;
+  inset: 0;
+  mask: url('/images/turning-page.svg') center / contain no-repeat;
+  opacity: 0.35;
+}
+.dark .book-scene {
+  background:
+    radial-gradient(circle at 32% 29%, #ffe1ad 1px, transparent 1.5px),
+    radial-gradient(circle at 45% 17%, #ffe1ad 1.4px, transparent 2px),
+    radial-gradient(circle at 40% 61%, #e6e2ff 1.5px, transparent 2px),
+    radial-gradient(circle at 28% 70%, #e6e2ff 1px, transparent 1.5px),
+    radial-gradient(circle at 35% 82%, #ffe1ad 1px, transparent 1.5px);
+}
+.dark .scene-art {
+  aspect-ratio: 520/220;
+  right: 7%;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    black 22%,
+    black 81%,
+    transparent
+  );
+}
+/* 月光下只露出睡猫身下的窄书页。 */
+.dark .book-binding {
+  left: 51%;
+  bottom: 23%;
+  width: 14%;
+  height: 6%;
+  rotate: -3deg;
+}
+.dark .book-leaf {
+  background: linear-gradient(#fce8cf, #a890ae 42%, #e2c8cd 46%, #ac96b6);
+  border-radius: 10% 0 0 15%;
+  opacity: 0.56;
+}
+.dark .book-paper-gpu {
+  mask: none;
+}
+
+.schedule-notice {
+  margin: 24px var(--page-inset) 0;
+  color: var(--status-success);
+}
+.schedule-columns {
+  display: grid;
+  align-items: start;
+  gap: clamp(20px, 2.5vw, 36px);
+  grid-template-columns: minmax(0, 1fr);
+  padding: 30px var(--page-inset) 44px;
+}
+.schedule-columns[data-detail] {
+  grid-template-columns: minmax(0, 1.34fr) minmax(330px, 1fr);
+}
+.schedule-primary {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.calendar-toolbar,
+.week-controls {
+  display: flex;
+  align-items: center;
+}
+.calendar-toolbar {
+  justify-content: space-between;
+  gap: 6px;
+}
+.week-controls svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.65;
+}
+.view-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 232px;
+  border-radius: 14px;
+  background: var(--muted);
+  padding: 4px;
+  gap: 0;
+}
+.view-switch button {
+  min-width: 0;
+  height: 44px;
+  padding: 0 6px;
+  gap: 8px;
+  font-size: 0.9375rem;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: var(--muted-foreground);
+}
+.view-switch button[aria-pressed='true'] {
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--brand);
+  box-shadow: 0 1px 3px #182c2210;
+}
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  justify-items: center;
+  width: 100%;
+  gap: 0;
+  margin-top: 16px;
+}
+.week-strip button {
+  flex-direction: column;
+  width: min(100%, 62px);
+  min-width: 0;
+  height: 76px;
+  gap: 4px;
+  padding: 0;
+  border-radius: 32px;
+}
+.week-strip small {
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+.week-strip span {
+  font: 700 1.5rem/1.2 var(--number-font);
+}
+.week-strip [aria-pressed='true'] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.week-strip [aria-pressed='true'] small {
+  color: inherit;
+}
+
+.task-group header,
+.task-group h2,
+.three-day-board header,
+.three-day-board h2,
+.schedule-sync {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.task-group header,
+.three-day-board header,
+.schedule-sync {
+  justify-content: space-between;
+  font-size: 0.9375rem;
+  color: var(--muted-foreground);
+}
+.task-group header {
+  padding-inline: 4px;
+  margin-bottom: 12px;
+}
+.task-group h2,
+.three-day-board h2 {
+  color: var(--foreground);
+  font-size: 1.25rem;
+  font-weight: 550;
+}
+.task-group h2 [data-slot='badge'] {
+  border-radius: 20px;
+  min-width: 24px;
+  height: 24px;
+  font-size: 0.875rem;
+}
+.task-group + .task-group {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  margin-top: 16px;
+}
+.task-row {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 16px;
+  min-height: 90px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+}
+.task-row:hover {
+  background: var(--muted);
+}
+.task-row[aria-current] {
+  background: var(--accent);
+  border-color: var(--selected-edge);
+}
+.task-row > svg {
+  flex: none;
+  color: var(--muted-foreground);
+  width: 19px;
+  height: 19px;
+}
+.task-row .task-done {
+  color: var(--card);
+  fill: var(--status-success);
+  width: 24px;
+  height: 24px;
+}
+.subject-icon {
+  display: inline-grid;
+  flex: none;
+  width: 2.5rem;
+  aspect-ratio: 1;
+  place-items: center;
+  color: var(--brand);
+  background: var(--accent);
+  border-radius: 50%;
+}
+.subject-icon[data-subject='chinese'] {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+.subject-icon[data-subject='math'] {
+  background: var(--status-info-bg);
+  color: var(--status-info);
+}
+.subject-icon[data-subject='english'] {
+  background: var(--status-success-bg);
+  color: var(--status-success);
+}
+.subject-icon svg {
+  width: 52%;
+  height: 52%;
+  stroke-width: 1.8;
+}
+.task-row .subject-icon {
+  width: 56px;
+}
+.task-row-content {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.task-row-content p,
+.board-task p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 1.1875rem;
+  line-height: 1.5;
+  font-weight: 500;
+}
+.task-row-content small,
+.task-row[data-status='completed'],
+.board-task small,
+.board-status {
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
+}
+.schedule-sync {
+  font-size: 0.875rem;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.three-day-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.three-day-board header {
+  margin-bottom: 16px;
+  padding-inline: 3px;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.three-day-board time {
+  color: var(--muted-foreground);
+  font-size: 1rem;
+  font-weight: 400;
+}
+.three-day-board article {
+  display: flex;
+  flex-direction: column;
+}
+.three-day-board ul {
+  display: grid;
+  gap: 12px;
+}
+.board-task,
+.board-empty {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 6px 10px;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 12px 18px 14px;
+  background: var(--card);
+}
+.three-day-board [data-center] .board-task {
+  background: var(--accent);
+  border-color: var(--selected-edge);
+}
+.three-day-board .board-task:hover,
+.three-day-board [data-center] .board-task:hover {
+  border-color: var(--brand);
+}
+.board-task .subject-icon {
+  width: 32px;
+}
+.board-task p,
+.board-task small {
+  grid-column: 1 / -1;
+}
+.board-task p {
+  font-size: 1.0625rem;
+}
+.board-task small,
+.board-status {
+  font-size: 0.875rem;
+}
+.three-day-board
+  [data-state='missed']
+  :is(header > span, [data-status='pending'] .board-status) {
+  color: var(--status-warning);
+}
+.three-day-board [data-state='complete'] header > span,
+[data-status='completed'] .board-status {
+  color: var(--status-success);
+}
+.board-empty {
+  display: block;
+  border-style: dashed;
+  background: transparent;
+  text-align: center;
+  color: var(--muted-foreground);
+  padding-block: 28px;
+}
+.three-day-board [data-slot='button'] {
+  margin-top: 12px;
+  height: 48px;
+}
+
+.detail-region {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.detail-navigation {
+  order: 1;
+}
+.detail-navigation h1,
+.detail-mode {
+  display: none;
+}
+.task-detail-card {
+  --card-spacing: clamp(24px, 2.45vw, 35px);
+  position: relative;
+  gap: 18px;
+  background: var(--paper);
+  border: 1px solid var(--paper-edge);
+  border-radius: 15px;
+  min-height: 588px;
+  box-shadow:
+    0 5px 0 -1px var(--card),
+    0 5px 0 var(--border),
+    0 10px 0 -2px var(--card),
+    0 10px 0 -1px var(--border);
+}
+.task-detail-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 58px;
+  width: 27px;
+  height: 53px;
+  background: var(--bookmark);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 81%, 0 100%);
+}
+.task-detail-card [data-slot='card-header'] {
+  gap: 18px 0;
+}
+.detail-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--brand);
+  font-size: 1rem;
+  padding-right: 40px;
+}
+.detail-kicker .subject-icon {
+  width: 22px;
+  color: inherit;
+  background: none;
+}
+.detail-kicker svg {
+  width: 100%;
+  height: 100%;
+}
+.detail-kicker [data-status='pending'] {
+  color: var(--status-warning);
+}
+.detail-kicker [data-status='completed'] {
+  color: var(--status-success);
+}
+.task-detail-card h2 {
+  font: 700 2rem/1.35 var(--title-font);
+}
+.desktop-detail-close {
+  margin: -24px -24px 0 0;
+}
+.desktop-detail-close svg {
+  width: 20px;
+  height: 20px;
+}
+.detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.detail-body section[aria-label='孩子提交的内容'] {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.detail-body:has(section) .task-content {
+  min-height: var(--line);
+}
+.detail-body [data-variant='destructive'] {
+  align-self: flex-start;
+}
+.board-minutes {
+  display: none;
+}
+.task-content {
+  --line: 2.375rem;
+  font-size: 1.125rem;
+  line-height: var(--line);
+  min-height: calc(3 * var(--line));
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: repeating-linear-gradient(
+    transparent 0 calc(var(--line) - 1px),
+    var(--border) calc(var(--line) - 1px) var(--line)
+  );
+}
+.task-facts {
+  display: grid;
+  gap: 18px;
+}
+.task-facts > div,
+.task-facts dt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.task-facts dt {
+  flex: none;
+  color: var(--muted-foreground);
+}
+.task-facts dd {
+  text-align: right;
+}
+.task-facts svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.7;
+}
+.task-detail-card [data-slot='card-footer'] {
+  margin-top: auto;
+  min-height: 108px;
+  padding-block: 12px 28px;
+  padding-right: 100px;
+  align-items: flex-end;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  border: none;
+  background: url('/images/sprig.svg') right 24px bottom 18px / 70px auto
+    no-repeat;
+}
+.dark .task-detail-card [data-slot='card-footer'] {
+  filter: brightness(1.18);
+}
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .schedule-columns {
+    gap: 18px;
+  }
+  .task-row {
+    gap: 10px;
+    padding-inline: 10px;
+  }
+  .task-row .subject-icon {
+    width: 44px;
+  }
+  .task-row-content p {
+    font-size: 1.0625rem;
+  }
+  .task-facts {
+    font-size: 0.875rem;
+  }
+  .three-day-board {
+    gap: 12px;
+  }
+}
+@media (max-width: 1023px) {
+  .schedule {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 100px - var(--nav-height));
+  }
+  .schedule-heading {
+    display: contents;
+  }
+  .schedule-title {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: clamp(130px, 24vw, 194px);
+    padding: 20px var(--gutter);
+    background: var(--hero);
+    border-bottom: 1px solid var(--border);
+  }
+  .schedule-title h1 {
+    font-size: clamp(1.8125rem, 4.5vw, 2.375rem);
+  }
+  .schedule-title time {
+    font-size: 1rem;
+    margin-top: 8px;
+  }
+  .schedule-actions {
+    margin-top: auto;
+    order: 1;
+    padding: 12px var(--gutter) 18px;
+    position: sticky;
+    bottom: var(--nav-height);
+    background: linear-gradient(transparent, var(--background) 12px);
+  }
+  .schedule-actions .create-button {
+    width: auto;
+    flex: 1;
+    height: 48px;
+    font-size: 1rem;
+  }
+  .schedule-primary :is(a, button) {
+    scroll-margin-bottom: calc(var(--nav-height) + 90px);
+  }
+  .schedule-columns,
+  .schedule-columns[data-detail] {
+    display: block;
+    padding-block: 16px;
+  }
+  .schedule-primary {
+    gap: 16px;
+  }
+  .schedule-sync,
+  .detail-region,
+  .detail-unavailable {
+    display: none;
+  }
+  .task-row[aria-current] {
+    background: transparent;
+    border-color: transparent;
+  }
+  .show-mobile-detail .schedule-heading,
+  .show-mobile-detail .schedule-primary {
+    display: none;
+  }
+  .show-mobile-detail .detail-region,
+  .show-mobile-detail .detail-unavailable {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .show-mobile-detail .schedule-columns {
+    padding-bottom: 36px;
+  }
+  .detail-navigation {
+    order: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--muted-foreground);
+    margin-left: -12px;
+  }
+  .detail-navigation h1,
+  .detail-mode {
+    display: block;
+  }
+  .detail-mode {
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+    margin-top: 16px;
+  }
+  .desktop-detail-close {
+    display: none;
+  }
+  .task-detail-card::before {
+    right: 27px;
+  }
+  .task-detail-card {
+    min-height: min(660px, 75dvh);
+  }
+  .task-detail-card h2 {
+    font-size: 1.75rem;
+  }
+}
+@media (max-width: 700px) {
+  .schedule-title time {
+    font-size: 0.875rem;
+  }
+  .date-year {
+    display: none;
+  }
+  .scene-art {
+    right: -48px;
+  }
+  .book-scene::after {
+    background: linear-gradient(90deg, var(--hero) 30%, transparent 55%);
+  }
+  .dark .scene-art {
+    right: -18px;
+    mask-image: linear-gradient(90deg, transparent, black 35%);
+  }
+  .dark .book-scene::after {
+    background: linear-gradient(90deg, var(--hero) 36%, transparent 55%);
+  }
+  .view-switch {
+    width: min(174px, 51%);
+  }
+  .view-switch button {
+    padding: 0;
+    font-size: 0.875rem;
+  }
+  .view-switch svg {
+    display: none;
+  }
+  .week-controls button {
+    padding: 0;
+    min-width: 44px;
+  }
+  .week-controls button:nth-child(2) {
+    width: clamp(44px, 15vw, 60px);
+  }
+  .week-strip {
+    margin-top: 12px;
+  }
+  .week-strip button {
+    width: min(44px, 100%);
+    height: 61px;
+  }
+  .week-strip small {
+    font-size: 0.75rem;
+  }
+  .week-strip span {
+    font-size: 1.25rem;
+  }
+  .task-group h2,
+  .three-day-board h2 {
+    font-size: 1.0625rem;
+    gap: 7px;
+  }
+  .task-group header,
+  .three-day-board header {
+    font-size: 0.8125rem;
+  }
+  .task-group header {
+    margin-bottom: 5px;
+  }
+  .task-group + .task-group {
+    margin-top: 12px;
+    padding-top: 14px;
+  }
+  .task-row {
+    min-height: 76px;
+    padding: 8px 4px;
+    gap: 13px;
+  }
+  .task-row .subject-icon {
+    width: 42px;
+  }
+  .task-row-content {
+    gap: 3px;
+  }
+  .task-row-content p,
+  .task-content {
+    font-size: 1rem;
+  }
+  .task-row-content small {
+    font-size: 0.8125rem;
+  }
+  .task-facts {
+    font-size: 0.9375rem;
+  }
+  .task-detail-card {
+    --card-spacing: 22px;
+    padding-top: 32px;
+  }
+  .task-detail-card [data-slot='card-header'] {
+    row-gap: 25px;
+  }
+  .task-facts > div,
+  .task-facts dt {
+    gap: 8px;
+  }
+  .three-day-board {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .three-day-board header {
+    margin-bottom: 8px;
+  }
+  .three-day-board time {
+    font-size: 0.8125rem;
+  }
+  .three-day-board ul {
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: var(--card);
+    padding-inline: 12px;
+  }
+  .three-day-board [data-center] ul {
+    background: var(--accent);
+    border-color: var(--selected-edge);
+  }
+  .three-day-board li + li {
+    border-top: 1px solid var(--border);
+  }
+  .board-empty {
+    padding-block: 12px;
+    font-size: 0.875rem;
+  }
+  .board-task {
+    padding: 10px 0;
+    min-height: 50px;
+    border: 0;
+    border-radius: 4px;
+    gap: 8px;
+  }
+  .board-task .subject-icon {
+    width: 22px;
+    background: none;
+  }
+  .board-task .subject-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+  .board-task p {
+    grid-row: 1;
+    grid-column: 2;
+    font-size: 0.9375rem;
+  }
+  .board-status {
+    grid-column: 3;
+    font-size: 0.8125rem;
+  }
+  .board-subject,
+  .board-task small,
+  .three-day-board [data-slot='button'],
+  .board-minutes + .board-status {
+    display: none;
+  }
+  .board-minutes {
+    display: inline;
+    grid-column: 3;
+    font-size: 0.8125rem;
+    color: var(--muted-foreground);
+  }
+}
+@media (max-width: 700px) and (max-height: 850px) {
+  .schedule-title {
+    min-height: 118px;
+  }
+  .scene-art {
+    right: -36px;
+  }
+  .schedule-columns,
+  .schedule-columns[data-detail] {
+    padding-block: 12px;
+  }
+  .schedule-primary {
+    gap: 12px;
+  }
+  .week-strip {
+    margin-top: 8px;
+  }
+  .week-strip button {
+    height: 56px;
+  }
+  .task-row {
+    min-height: 66px;
+  }
+  .task-group + .task-group {
+    margin-top: 8px;
+    padding-top: 10px;
+  }
+}
+@media (max-height: 460px) {
+  .schedule-actions {
+    position: static;
+  }
+}
