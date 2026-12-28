@@ -8,7 +8,7 @@
 
 ## 技术栈与结构
 
-pnpm monorepo、Node.js 24、TypeScript strict、React 19 / Vite / shadcn/ui（Base UI）、Tailwind CSS 4、TanStack Query、Fastify 5、SQLite / Drizzle、WXT（Manifest V3）。React Router 管理页面与筛选地址，Zod 校验数据，GSAP / @gsap/react 提供尊重减少动态效果设置的短时动效。
+pnpm monorepo、Node.js 24 / 26、TypeScript strict、React 19 / Vite / shadcn/ui（Base UI）、Tailwind CSS 4、TanStack Query、Fastify 5、SQLite / Drizzle、WXT（Manifest V3）。React Router 管理页面与筛选地址，Zod 校验数据，GSAP / @gsap/react 提供尊重减少动态效果设置的短时动效。
 
 ```text
 apps/
@@ -29,12 +29,14 @@ tests/e2e/       桌面及移动视口测试
 
 ## 本机运行
 
-需要 Node **24.22.0**（见 `.node-version`）和 pnpm **11.15.0**。SQLite 预编译模块下载不可用时需要本机 C++ 工具链。
+支持 Node.js **24.x** 和 **26.x**，使用 pnpm **11.15.0**。`.node-version` 默认选择 24.22.0，NAS 镜像仍使用同一版本。
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm dev
 ```
+
+**在同一目录切换 Node 24 和 26 时**，先停止服务，切换后在仓库根目录执行 `pnpm -r rebuild better-sqlite3`，再启动服务。两个版本的原生模块不通用，普通 `pnpm install` 可能复用旧文件，导致 `NODE_MODULE_VERSION` 不匹配。无法下载预编译模块时需要本机 C++ 工具链。
 
 打开 `http://127.0.0.1:5173`，Vite 将 `/api` 代理到 `127.0.0.1:3000`。在单一端口运行构建产物：
 
@@ -113,7 +115,7 @@ pnpm test:e2e               # 启动构建后的服务，桌面和移动视口�
 pnpm check:public           # 检查 Git 索引中的公开内容
 ```
 
-参阅 [贡献约定](CONTRIBUTING.md)、[测试记录](docs/testing.md) 和 [安全与数据边界](SECURITY.md)。CI 只使用合成数据，不需要真实账号。
+参阅 [贡献约定](CONTRIBUTING.md)、[测试记录](docs/testing.md) 和 [安全与数据边界](SECURITY.md)。CI 分别在 Node 24 和 26 上执行上述检查，只使用合成数据，不需要真实账号。
 
 ## 当前能力与后续边界
 

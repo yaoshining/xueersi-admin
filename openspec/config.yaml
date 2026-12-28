@@ -1,7 +1,7 @@
 schema: spec-driven
 context: |
   使用中文沟通和编写文档；保留 OpenSpec 结构标题和 SHALL/MUST 关键字。
-  pnpm monorepo；React/Vite/shadcn Web、Fastify API、WXT扩展，Node24。
+  pnpm monorepo；React/Vite/shadcn Web、Fastify API、WXT 扩展；Node 24 为默认基线，同时支持 Node 26。
   这是非官方开源项目。真实令牌、家庭信息、作业、APK和研究原始材料不能进入仓库。
   用户已授权初始化并公开该工程；真实账号写操作与远程凭据部署不在初始化范围。
 rules:

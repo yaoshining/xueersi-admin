@@ -14,7 +14,7 @@ flowchart LR
 ```
 
 - Web 使用 React 19、Vite 8、Tailwind 4、shadcn Base UI / nova、Lucide 和 TanStack Query。组件在 `apps/web/src/components/ui`，业务页面在 `features`，配置由 `components.json` 管理。
-- Node 24、Fastify 5、REST JSON。生产静态页面和 API 同源；开发由 Vite 代理 `/api`。监听地址固定为 `127.0.0.1`。
+- API 支持 Node 24 和 26，以 Node 24 为构建目标，使用 Fastify 5 和 REST JSON。生产静态页面和 API 同源；开发由 Vite 代理 `/api`。监听地址固定为 `127.0.0.1`。
 - WXT / MV3 扩展当前仅打开本机网页，无官网权限、Cookie 权限、后台或内容脚本。未来的账号交接功能需独立规格。
 - contracts 只包含公开 Zod DTO；domain 不依赖 HTTP 或数据库；tal-adapter 仅服务端使用，目前明确抛出未连接错误。
 - db 使用 SQLite / better-sqlite3 / Drizzle，提供草稿增查、WAL、SQL 迁移和重启持久化；当前尚无草稿 HTTP 写接口。

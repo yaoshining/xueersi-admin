@@ -10,14 +10,18 @@ concurrency:
   cancel-in-progress: true
 jobs:
   verify:
-    name: 规格、测试与构建
+    name: 规格、测试与构建 (Node ${{ matrix.node }})
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [24, 26]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version-file: .node-version
+          node-version: ${{ matrix.node }}
       - uses: pnpm/action-setup@v4
       - run: pnpm install --frozen-lockfile
       - run: pnpm check:public
@@ -27,7 +31,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: 合成数据端到端测试报告
+          name: 合成数据端到端测试报告-Node-${{ matrix.node }}
           path: |
             playwright-report/
             test-results/
