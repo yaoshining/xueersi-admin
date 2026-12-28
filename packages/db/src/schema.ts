@@ -20,3 +20,10 @@ export const homeworkDeletions = sqliteTable('homework_deletions', {
   status: text('status').notNull(),
   createdAt: integer('created_at').notNull(),
 });
+export const mifengSubmissions = sqliteTable('mifeng_submissions', {
+  slot: text('slot').primaryKey(),
+  id: text('id').notNull(),
+  createdAt: integer('created_at').notNull(),
+  status: text('status').notNull(),
+  summary: text('summary').notNull(),
+});

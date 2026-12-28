@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { parseNasConfig } from './nas-security';
 import { loadLocalConnector } from './connector';
+import { loadMifengConnector } from './mifeng-connector';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,6 +39,8 @@ const app = await buildApp({
       }
     : undefined,
   databasePath,
+  mifeng: await loadMifengConnector(process.env.MIFENG_CONNECTOR_MODULE),
+  mifengWritesEnabled: process.env.MIFENG_ENABLE_WRITES === 'true',
   handoffOrigin:
     process.env.TAL_EXTENSION_ORIGIN &&
     /^chrome-extension:\/\/[a-p]{32}$/.test(process.env.TAL_EXTENSION_ORIGIN)

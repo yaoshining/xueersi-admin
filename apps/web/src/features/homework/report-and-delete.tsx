@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { getJson } from '@/lib/api';
 import { requirementOptions } from './drafts';
+import { MifengSubmission } from './mifeng';
 export type HomeworkContext = {
   childId: string;
   sessionId: string;
@@ -217,6 +218,14 @@ export function HomeworkActions({
             ))
           )}
         </section>
+      )}
+      {item.status === 'completed' && (
+        <MifengSubmission
+          key={`${context.sessionId}-${context.childId}-${item.id}-${item.date}`}
+          item={item}
+          context={context}
+          report={report.isSuccess ? report.data : undefined}
+        />
       )}
       {item.status === 'pending' &&
         context.canDelete &&

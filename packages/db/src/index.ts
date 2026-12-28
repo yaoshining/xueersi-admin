@@ -10,8 +10,15 @@ import {
   type Draft,
   SyncRecordSchema,
   type SyncRecord,
+  MifengRecordSchema,
+  type MifengRecord,
 } from '@xueersi/contracts';
-import { drafts, syncJobs, homeworkDeletions } from './schema';
+import {
+  drafts,
+  syncJobs,
+  homeworkDeletions,
+  mifengSubmissions,
+} from './schema';
 export function draftVersion(draft: Draft) {
   return createHash('sha256')
     .update(JSON.stringify(DraftSchema.parse(draft)))
@@ -45,6 +52,70 @@ export function openDraftStore(
     db.insert(drafts).values(value).run();
   }
   return {
+    mifengBlocked(slot: string) {
+      const row = db
+        .select()
+        .from(mifengSubmissions)
+        .where(eq(mifengSubmissions.slot, slot))
+        .get();
+      return !!row && row.status !== 'failed';
+    },
+    claimMifeng(slot: string, record: MifengRecord) {
+      return sqlite.transaction(() => {
+        const row = db
+          .select()
+          .from(mifengSubmissions)
+          .where(eq(mifengSubmissions.slot, slot))
+          .get();
+        if (row && row.status !== 'failed') return false;
+        const values = {
+          slot,
+          ...MifengRecordSchema.parse(record),
+          summary: JSON.stringify(record.summary),
+        };
+        db.insert(mifengSubmissions)
+          .values(values)
+          .onConflictDoUpdate({ target: mifengSubmissions.slot, set: values })
+          .run();
+        return true;
+      })();
+    },
+    finishMifeng(id: string, status: MifengRecord['status']) {
+      db.update(mifengSubmissions)
+        .set({ status })
+        .where(eq(mifengSubmissions.id, id))
+        .run();
+    },
+    mifengRecords(
+      sourceChildId: string,
+      accountId: string,
+      studentId: string,
+    ): MifengRecord[] {
+      return db
+        .select()
+        .from(mifengSubmissions)
+        .orderBy(desc(mifengSubmissions.createdAt))
+        .all()
+        .filter((row) =>
+          row.slot.startsWith(
+            'mifeng:' +
+              createHash('sha256')
+                .update(JSON.stringify([accountId, studentId]))
+                .digest('hex') +
+              ':',
+          ),
+        )
+        .map((row) =>
+          MifengRecordSchema.parse({
+            id: row.id,
+            createdAt: row.createdAt,
+            status: row.status === 'sending' ? 'unknown' : row.status,
+            summary: JSON.parse(row.summary),
+          }),
+        )
+        .filter((record) => record.summary.source.childId === sourceChildId)
+        .slice(0, 100);
+    },
     create,
     saveAgentDraft(input: Draft, expectedVersion?: string) {
       const value = DraftSchema.parse(input);

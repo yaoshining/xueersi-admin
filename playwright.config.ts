@@ -18,6 +18,8 @@ export default defineConfig({
       PORT: '3107',
       SERVE_WEB: 'true',
       DATABASE_PATH: ':memory:',
+      MIFENG_CONNECTOR_MODULE: '',
+      MIFENG_ENABLE_WRITES: 'false',
     },
   },
 });

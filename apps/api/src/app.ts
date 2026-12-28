@@ -2,6 +2,8 @@ import type { ServerOptions } from 'node:https';
 import { nasGuard, type NasConfig } from './nas-security';
 import { registerHomeworkMedia, type MediaReader } from './homework-media';
 import { registerAgentDrafts } from './agent-drafts';
+import { registerMifeng } from './mifeng';
+import type { MifengTransport } from './mifeng-connector';
 import { openDraftStore } from '@xueersi/db';
 import { registerHomeworkDelete } from './homework-delete';
 import { registerSync } from './sync';
@@ -21,6 +23,8 @@ export async function buildApp(
     nas?: NasConfig;
     tls?: Pick<ServerOptions, 'key' | 'cert'>;
     mediaReader?: MediaReader;
+    mifeng?: MifengTransport;
+    mifengWritesEnabled?: boolean;
     webRoot?: string;
     databasePath?: string;
     migrationsFolder?: string;
@@ -120,6 +124,14 @@ export async function buildApp(
   registerSync(app, store, adapter);
   registerHomeworkDelete(app, store, adapter);
   registerHomeworkMedia(app, adapter, options.mediaReader);
+  registerMifeng(
+    app,
+    store,
+    adapter,
+    options.mifeng,
+    options.mifengWritesEnabled,
+    options.mediaReader,
+  );
   app.get('/api/v1/homework/report', async (request, reply) => {
     try {
       return await adapter.report(

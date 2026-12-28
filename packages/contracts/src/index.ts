@@ -1,4 +1,5 @@
 import { z } from 'zod';
+export * from './mifeng';
 
 export const SubjectSchema = z.enum(['chinese', 'math', 'english', 'other']);
 export const BusinessDateSchema = z
