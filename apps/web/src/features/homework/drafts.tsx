@@ -10,9 +10,15 @@ import {
   type SyncRecord,
   type Draft,
 } from '@xueersi/contracts';
-import { ArrowLeft, FileText, Plus, Trash2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  Check,
+  Plus,
+  Square,
+  SquareCheck,
+  Trash2,
+} from 'lucide-react';
 import { Alert, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Toggle } from '@/components/ui/toggle';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -20,7 +26,6 @@ import {
   Card,
   CardHeader,
   CardTitle,
-  CardDescription,
   CardContent,
   CardFooter,
 } from '@/components/ui/card';
@@ -33,8 +38,17 @@ import {
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Choice, StatePanel } from '@/components/workbench/shared';
-import { children, dateLabel, readDrafts, subjects } from './model';
+import { Choice, StatePanel, StatusBadge } from '@/components/workbench/shared';
+import { SubjectIcon } from './task-info';
+import {
+  businessToday,
+  children,
+  dateLabel,
+  readDrafts,
+  subjects,
+  durationOptions,
+  requirementOptions,
+} from './model';
 function loadLegacyDrafts() {
   try {
     return { items: readDrafts(localStorage), error: '' };
@@ -45,22 +59,6 @@ function loadLegacyDrafts() {
     };
   }
 }
-export const durationOptions = [
-  { value: 'unset', label: '未设置' },
-  { value: '0', label: '不限' },
-  ...[10, 15, 20, 30, 40, 50, 60].map((value) => ({
-    value: String(value),
-    label: `${value} 分钟`,
-  })),
-];
-export const requirementOptions = [
-  { value: 'unset', label: '未设置' },
-  { value: 'none', label: '不限' },
-  { value: 'image', label: '图片' },
-  { value: 'audio', label: '音频' },
-  { value: 'video', label: '视频' },
-  { value: 'audio-or-video', label: '音频或视频' },
-];
 function useDrafts() {
   return useQuery({
     queryKey: ['drafts'],
@@ -102,7 +100,9 @@ export function DraftList({
     )?.status;
   }
   const query = useDrafts();
-  const [legacy] = useState(loadLegacyDrafts);
+  const [legacy] = useState(() =>
+    demo ? { items: [], error: '' } : loadLegacyDrafts(),
+  );
   const [actionError, setActionError] = useState('');
   const [busy, setBusy] = useState(false);
   const [imported, setImported] = useState(false);
@@ -161,15 +161,16 @@ export function DraftList({
       <header className="page-heading">
         <div>
           <h1>作业草稿</h1>
-          <p>先整理，再确认。草稿保存在本机服务。</p>
+          <p>草稿保存在本机服务，保存不会发送作业。</p>
         </div>
         <Button size="touch" render={<Link to={href('/drafts/new')} />}>
           <Plus data-icon="inline-start" />
           新建草稿
         </Button>
       </header>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="draft-toolbar">
         <ToggleGroup
+          className="draft-tabs"
           aria-label="作业列表分类"
           value={[view]}
           onValueChange={(values) => {
@@ -178,7 +179,6 @@ export function DraftList({
               setSelection([]);
             }
           }}
-          variant="outline"
         >
           <ToggleGroupItem className="min-h-11 px-4" value="pending">
             待同步（{loaded.items.length}）
@@ -187,14 +187,10 @@ export function DraftList({
             已同步（{synced.length}）
           </ToggleGroupItem>
         </ToggleGroup>
-        {view === 'pending' && (
-          <div
-            className="flex flex-wrap items-center gap-2"
-            role="group"
-            aria-label="批量操作"
-          >
+        {view === 'pending' && !demo && (
+          <div className="batch-actions" role="group" aria-label="批量操作">
             <Button
-              variant="outline"
+              variant="ghost"
               size="touch"
               disabled={!canSelect || !eligible.length}
               onClick={() =>
@@ -204,6 +200,7 @@ export function DraftList({
               {selected.length ? '取消全选' : '全选可同步草稿'}
             </Button>
             <Button
+              variant={selected.length ? 'default' : 'outline'}
               size="touch"
               disabled={!canSelect || !selected.length}
               onClick={batch}
@@ -212,12 +209,12 @@ export function DraftList({
             </Button>
           </div>
         )}
+        {view === 'pending' && !demo && (
+          <p className="page-note">
+            每批最多 20 条。待核对的作业请勿重复提交。
+          </p>
+        )}
       </div>
-      {view === 'pending' && (
-        <p className="page-note mb-5">
-          每批最多 20 条，核对全部内容后一次确认。待核对的作业不能重复同步。
-        </p>
-      )}
       {!demo && records.isError && (
         <Alert variant="destructive">
           <AlertTitle>同步状态读取失败，暂时不能同步，请重新加载。</AlertTitle>
@@ -301,73 +298,56 @@ export function DraftList({
           ) : (
             <div className="draft-grid">
               {loaded.items.map((draft) => (
-                <Card key={draft.id}>
-                  <CardHeader>
-                    <CardTitle>
-                      <h2 className="flex items-center gap-2">
-                        <FileText aria-hidden="true" />
-                        {subjects[draft.subject]}作业
-                      </h2>
-                    </CardTitle>
-                    <CardDescription>
-                      {children.find((child) => child.value === draft.childId)
+                <Card key={draft.id} className="draft-item">
+                  <DraftContents
+                    draft={draft}
+                    childLabel={
+                      children.find((option) => option.value === draft.childId)
                         ?.label ??
-                        childLabel ??
-                        '已保存的孩子'}{' '}
-                      · {dateLabel(draft.date)}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="task-content whitespace-pre-wrap">
-                      {draft.content}
-                    </p>
-                    <p className="page-note">
-                      目标时长：
-                      {
-                        durationOptions.find(
-                          (item) =>
-                            item.value ===
-                            String(draft.targetMinutes ?? 'unset'),
-                        )?.label
-                      }{' '}
-                      · 提交要求：
-                      {
-                        requirementOptions.find(
-                          (item) =>
-                            item.value ===
-                            (draft.submissionRequirement ?? 'unset'),
-                        )?.label
-                      }
-                    </p>
-                    <Badge variant="secondary" className="mt-4">
-                      {state(draft)
+                      childLabel ??
+                      '已保存的孩子'
+                    }
+                    badge={
+                      state(draft)
                         ? '待核对 · 请在学习机核对，勿重复提交'
-                        : '待同步 · 本机草稿'}
-                    </Badge>
-                  </CardContent>
-                  <CardFooter className="flex-wrap gap-2">
-                    <Toggle
-                      aria-label="选择草稿"
-                      variant="outline"
-                      className="min-h-11 px-4"
-                      pressed={selected.includes(draft.id)}
-                      disabled={
-                        !canSelect ||
-                        !!state(draft) ||
-                        (!selected.includes(draft.id) && selected.length >= 20)
-                      }
-                      onPressedChange={(pressed) =>
-                        setSelection((ids) =>
-                          pressed
-                            ? [...ids, draft.id]
-                            : ids.filter((id) => id !== draft.id),
-                        )
-                      }
-                    >
-                      {selected.includes(draft.id) ? '已选择' : '选择'}
-                    </Toggle>
+                        : !demo && !records.isSuccess
+                          ? '本机草稿 · 同步状态待核对'
+                          : '待同步 · 本机草稿'
+                    }
+                  />
+                  <CardFooter className="draft-actions">
+                    {!demo && (
+                      <Toggle
+                        aria-label="选择草稿"
+                        variant="outline"
+                        className="size-11"
+                        title={
+                          selected.includes(draft.id) ? '取消选择' : '选择草稿'
+                        }
+                        pressed={selected.includes(draft.id)}
+                        disabled={
+                          !canSelect ||
+                          !!state(draft) ||
+                          (!selected.includes(draft.id) &&
+                            selected.length >= 20)
+                        }
+                        onPressedChange={(pressed) =>
+                          setSelection((ids) =>
+                            pressed
+                              ? [...ids, draft.id]
+                              : ids.filter((id) => id !== draft.id),
+                          )
+                        }
+                      >
+                        {selected.includes(draft.id) ? (
+                          <SquareCheck aria-hidden="true" />
+                        ) : (
+                          <Square aria-hidden="true" />
+                        )}
+                      </Toggle>
+                    )}
                     <Button
-                      variant="outline"
+                      variant="ghost"
                       size="touch"
                       render={
                         <Link
@@ -390,6 +370,8 @@ export function DraftList({
                     {!state(draft) && (
                       <Button
                         size="touch"
+                        variant="outline"
+                        className="draft-sync"
                         disabled={busy || (!demo && !records.isSuccess)}
                         render={
                           <Link
@@ -434,52 +416,74 @@ export function DraftList({
             </div>
           )}
           <p className="page-note">
-            草稿由此 Mac 的本机服务保存，提交结果请查看同步记录。
+            {demo
+              ? '演示草稿仅保存在本机服务，不会发送到学习机。'
+              : '草稿由本机服务保存，提交结果请查看同步记录。'}
           </p>
         </>
       )}
     </>
   );
 }
-function SyncedDraft({ record }: { record: SyncRecord }) {
-  const draft = record.summary.draft;
+function DraftContents({
+  draft,
+  childLabel,
+  badge,
+  record,
+}: {
+  draft: Draft;
+  childLabel: string;
+  badge: string;
+  record?: SyncRecord;
+}) {
+  const duration = durationOptions.find(
+    (item) => item.value === String(draft.targetMinutes ?? 'unset'),
+  );
+  const requirement = requirementOptions.find(
+    (item) => item.value === (draft.submissionRequirement ?? 'unset'),
+  );
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{subjects[draft.subject]}作业</CardTitle>
-        <CardDescription>
-          {record.summary.child} · {dateLabel(draft.date)}
-        </CardDescription>
+    <>
+      <CardHeader className="form-card-header">
+        <CardTitle>
+          <h2 className="flex items-center gap-3">
+            <SubjectIcon subject={draft.subject} />
+            {subjects[draft.subject]}作业
+          </h2>
+        </CardTitle>
+        <StatusBadge tone={record ? 'success' : 'warning'}>{badge}</StatusBadge>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <p className="task-content whitespace-pre-wrap break-words">
-          {draft.content}
-        </p>
+      <CardContent className="draft-copy">
+        <p>{draft.content}</p>
         <p className="page-note">
-          目标时长：
-          {
-            durationOptions.find(
-              (o) => o.value === String(draft.targetMinutes ?? 'unset'),
-            )?.label
-          }{' '}
-          · 提交要求：
-          {
-            requirementOptions.find(
-              (o) => o.value === (draft.submissionRequirement ?? 'unset'),
-            )?.label
-          }
+          {childLabel} · {dateLabel(draft.date)} · 目标时长：{duration?.label} ·
+          提交要求：{requirement?.label}
         </p>
-        <Badge variant="secondary">已同步 · 官方已接受</Badge>
-        <p className="text-sm text-muted-foreground">
-          {record.summary.device} ·{' '}
-          {new Date(record.createdAt).toLocaleString('zh-CN')}
-          <br />
-          学习机接收情况待核对
-        </p>
+        {record && (
+          <p className="page-note">
+            {record.summary.device} ·{' '}
+            {new Date(record.createdAt).toLocaleString('zh-CN')} ·
+            学习机接收情况待核对
+          </p>
+        )}
       </CardContent>
+    </>
+  );
+}
+
+function SyncedDraft({ record }: { record: SyncRecord }) {
+  return (
+    <Card className="draft-item">
+      <DraftContents
+        draft={record.summary.draft}
+        record={record}
+        childLabel={record.summary.child}
+        badge="已同步 · 官方已接受"
+      />
     </Card>
   );
 }
+
 function DraftEditorForm({
   href,
   id,
@@ -488,7 +492,7 @@ function DraftEditorForm({
   loaded,
   childOptions,
 }: {
-  href: (path: string) => string;
+  href: (path: string, change?: Record<string, string>) => string;
   id?: string;
   date: string;
   child: string;
@@ -546,7 +550,7 @@ function DraftEditorForm({
         parsed.data,
       );
       await queryClient.invalidateQueries({ queryKey: ['drafts'] });
-      navigate(href('/drafts'));
+      navigate(href('/drafts', { child: parsed.data.childId }));
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : '无法保存草稿');
       setSaving(false);
@@ -567,27 +571,36 @@ function DraftEditorForm({
     <>
       <header className="page-heading">
         <div>
-          <Button
-            variant="ghost"
-            size="touch"
-            render={<Link to={href('/drafts')} />}
-          >
-            <ArrowLeft data-icon="inline-start" />
-            返回草稿
-          </Button>
-          <h1>{id ? '编辑作业草稿' : '整理今天的作业'}</h1>
-          <p>把群消息整理清楚，确认后保存。</p>
+          <h1>
+            {id
+              ? '编辑作业草稿'
+              : date === businessToday()
+                ? '整理今天的作业'
+                : '新建作业草稿'}
+          </h1>
+          <p>保存到本机服务，不会发送到学习机。</p>
         </div>
+        <Button
+          variant="outline"
+          size="touch"
+          render={<Link to={href('/drafts')} />}
+        >
+          <ArrowLeft data-icon="inline-start" />
+          返回草稿
+        </Button>
       </header>
       <Card className="draft-editor">
-        <CardHeader>
+        <CardHeader className="form-card-header">
           <CardTitle>作业内容</CardTitle>
-          <CardDescription>保存在本机服务，不会发送到学习机。</CardDescription>
+          <StatusBadge tone="warning">未发送</StatusBadge>
         </CardHeader>
         <CardContent>
           <form id="draft-form" onSubmit={submit} noValidate>
-            <FieldGroup>
-              <Field data-invalid={!!errors.childId}>
+            <FieldGroup className="grid grid-cols-2 gap-x-3 md:grid-cols-6 md:gap-x-5">
+              <Field
+                className="min-w-0 md:col-span-2"
+                data-invalid={!!errors.childId}
+              >
                 <FieldLabel htmlFor="draft-child">孩子</FieldLabel>
                 <Choice
                   id="draft-child"
@@ -607,7 +620,10 @@ function DraftEditorForm({
                   }
                 />
               </Field>
-              <Field data-invalid={!!errors.subject}>
+              <Field
+                className="min-w-0 md:col-span-2"
+                data-invalid={!!errors.subject}
+              >
                 <FieldLabel htmlFor="draft-subject">科目</FieldLabel>
                 <Choice
                   id="draft-subject"
@@ -622,7 +638,10 @@ function DraftEditorForm({
                   }))}
                 />
               </Field>
-              <Field data-invalid={!!errors.date}>
+              <Field
+                className="min-w-0 col-span-2"
+                data-invalid={!!errors.date}
+              >
                 <FieldLabel htmlFor="draft-date">作业日期</FieldLabel>
                 <Input
                   id="draft-date"
@@ -636,7 +655,10 @@ function DraftEditorForm({
                   <FieldError id="date-error">{errors.date}</FieldError>
                 )}
               </Field>
-              <Field data-invalid={!!errors.content}>
+              <Field
+                className="min-w-0 col-span-full"
+                data-invalid={!!errors.content}
+              >
                 <FieldLabel htmlFor="draft-content">作业内容</FieldLabel>
                 <Textarea
                   id="draft-content"
@@ -650,14 +672,14 @@ function DraftEditorForm({
                   }
                 />
                 <FieldDescription id="content-help">
-                  同步最多 300 字；草稿可暂存 5000 字 · {values.content.length}{' '}
-                  / 5000 字
+                  <span>同步最多 300 字</span>
+                  <span>草稿 {values.content.length} / 5000 字</span>
                 </FieldDescription>
                 {errors.content && (
                   <FieldError id="content-error">{errors.content}</FieldError>
                 )}
               </Field>
-              <Field>
+              <Field className="min-w-0 md:col-span-3">
                 <FieldLabel htmlFor="draft-duration">完成目标时长</FieldLabel>
                 <Choice
                   id="draft-duration"
@@ -673,9 +695,8 @@ function DraftEditorForm({
                   }
                   options={durationOptions}
                 />
-                <FieldDescription>为这项作业设定计划用时。</FieldDescription>
               </Field>
-              <Field>
+              <Field className="min-w-0 md:col-span-3">
                 <FieldLabel htmlFor="draft-requirement">
                   作业提交要求
                 </FieldLabel>
@@ -693,12 +714,9 @@ function DraftEditorForm({
                   }
                   options={requirementOptions}
                 />
-                <FieldDescription>
-                  记录孩子完成作业时需要提交的形式。
-                </FieldDescription>
               </Field>
               {saveError && (
-                <Alert variant="destructive">
+                <Alert className="col-span-full" variant="destructive">
                   <AlertTitle>{saveError}</AlertTitle>
                 </Alert>
               )}
@@ -712,6 +730,7 @@ function DraftEditorForm({
             form="draft-form"
             disabled={saving}
           >
+            <Check data-icon="inline-start" />
             {saving ? '正在保存…' : '保存草稿'}
           </Button>
           <Button
@@ -728,7 +747,8 @@ function DraftEditorForm({
 }
 
 export function DraftEditor(props: {
-  href: (path: string) => string;
+  href: (path: string, change?: Record<string, string>) => string;
+  draftChild?: string;
   id?: string;
   date: string;
   child: string;
@@ -736,7 +756,7 @@ export function DraftEditor(props: {
 }) {
   const query = useDrafts();
   if (query.isPending) return <p role="status">正在读取草稿…</p>;
-  if (query.isError)
+  if (!query.data)
     return (
       <StatePanel title="草稿读取失败" description="请确认本机服务已启动。">
         <Button size="touch" onClick={() => void query.refetch()}>
@@ -748,7 +768,12 @@ export function DraftEditor(props: {
     <DraftEditorForm
       {...props}
       childOptions={props.childOptions ?? children}
-      loaded={{ items: query.data.items, error: '' }}
+      loaded={{
+        items: query.data.items.filter(
+          (item) => !props.draftChild || item.childId === props.draftChild,
+        ),
+        error: '',
+      }}
     />
   );
 }

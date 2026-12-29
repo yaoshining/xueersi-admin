@@ -135,6 +135,7 @@ export const ConnectionSchema = z.discriminatedUnion('status', [
   z.strictObject({
     status: z.literal('disconnected'),
     reason: z.enum(['session-expired']).optional(),
+    pendingRemovalId: z.string().uuid().optional(),
     canRead: z.literal(false),
     canWrite: z.literal(false),
   }),
@@ -157,6 +158,9 @@ export const ConnectionSchema = z.discriminatedUnion('status', [
   }),
 ]);
 export type Connection = z.infer<typeof ConnectionSchema>;
+export const SessionRemovalSchema = z.strictObject({
+  sessionId: z.string().uuid(),
+});
 export const HealthSchema = z.object({
   status: z.literal('ok'),
   service: z.literal('xueersi-admin'),

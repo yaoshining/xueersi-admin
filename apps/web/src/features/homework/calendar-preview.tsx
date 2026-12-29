@@ -12,14 +12,6 @@ import {
   CardAction,
 } from '@/components/ui/card';
 import { subjects, dateLabel } from './model';
-export function orderedDayTasks(items: Homework[], date: string) {
-  return items
-    .filter((item) => item.date === date)
-    .sort(
-      (a, b) =>
-        Number(a.status === 'completed') - Number(b.status === 'completed'),
-    );
-}
 export function CalendarTask({
   item,
   child,

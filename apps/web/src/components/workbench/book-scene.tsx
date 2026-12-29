@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
+import { useTheme } from './theme-provider';
 import { useGSAP } from '@gsap/react';
 
 gsap.registerPlugin(useGSAP);
@@ -8,6 +9,8 @@ const BookPaperGpu = lazy(() =>
 );
 
 export function BookScene() {
+  const { resolved } = useTheme();
+  const night = resolved === 'dark';
   const scope = useRef<HTMLDivElement>(null);
   const [moving, setMoving] = useState(false);
   const [gpu, setGpu] = useState(false);
@@ -34,14 +37,6 @@ export function BookScene() {
   useGSAP(
     () => {
       if (!moving) return;
-      gsap.to('[data-book-body]', {
-        y: -2,
-        rotationZ: -7,
-        duration: 2.8,
-        yoyo: true,
-        repeat: -1,
-        ease: 'sine.inOut',
-      });
       gsap
         .timeline({ repeat: -1, repeatDelay: 1.3 })
         .fromTo(
@@ -65,19 +60,17 @@ export function BookScene() {
       data-motion={moving ? 'playing' : 'static'}
       aria-hidden="true"
     >
-      <div className="book-shadow" />
-      <div className="book-body" data-book-body>
-        <div className="book-cover" />
-        <div className="book-paper book-paper-left" />
-        <div className="book-paper book-paper-right" />
-        <div className="book-paper book-leaf" data-book-leaf>
-          {moving && gpu && (
-            <Suspense fallback={null}>
-              <BookPaperGpu />
-            </Suspense>
-          )}
+      <div className="scene-art">
+        <img alt="" src={night ? '/images/moon.svg' : '/images/forest.svg'} />
+        <div className="book-binding">
+          <div className="book-leaf" data-book-leaf>
+            {moving && gpu && (
+              <Suspense fallback={null}>
+                <BookPaperGpu />
+              </Suspense>
+            )}
+          </div>
         </div>
-        <div className="book-spine" />
       </div>
     </div>
   );

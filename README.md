@@ -2,13 +2,13 @@
 
 面向每日作业的非官方、自托管管理工具。目标是通过独立网页整理、查看并同步作业到学习机，无需常驻模拟器。项目与学而思无隶属或官方合作关系。
 
-**当前支持 v3 工作台和本机草稿后端。** 桌面／移动布局、深浅／系统主题、日期筛选、作业详情、目标时长和提交要求均可使用。草稿保存到本机 SQLite，支持显式导入浏览器旧草稿。真实作业只读适配层已接入，需额外配置经授权的本机私有运输模块；支持 macOS 钥匙串与本机加密会话；公开仓库默认未连接，演示数据必须主动开启。单条文字草稿支持提交预览和明确确认，需另行配置私有创建运输；默认未启用。
+**学伴 v4 · 林间手账** 支持桌面和手机，浅色为山林书页，深色为月光书房，也可以跟随系统。草稿保存到本机 SQLite，支持显式导入浏览器旧草稿。真实作业只读适配层已接入，需额外配置经授权的本机私有运输模块；支持 macOS 钥匙串与本机加密会话；公开仓库默认未连接，演示数据必须主动开启。单条文字草稿支持提交预览和明确确认，需另行配置私有创建运输；默认未启用。
 
 支持 WebMCP 的会话浏览器可直接查询作业、创建/修改本机草稿并生成操作预览；最终提交与删除仍须家长本人在“会话操作”页确认。凭据继续只留在本机后端。使用与边界见 [WebMCP 实施与验证](docs/webmcp-verification.md)。
 
 ## 技术栈与结构
 
-pnpm monorepo、Node.js 24、TypeScript strict、React 19 / Vite / shadcn/ui（Base UI）、Tailwind CSS 4、TanStack Query、Fastify 5、SQLite / Drizzle、WXT（Manifest V3）。React Router 管理页面与筛选地址，Zod 校验数据，GSAP / @gsap/react 提供尊重减少动态效果设置的短时动效。
+pnpm monorepo、Node.js 24 / 26、TypeScript strict、React 19 / Vite / shadcn/ui（Base UI）、Tailwind CSS 4、TanStack Query、Fastify 5、SQLite / Drizzle、WXT（Manifest V3）。React Router 管理页面与筛选地址，Zod 校验数据，GSAP / @gsap/react 提供尊重减少动态效果设置的短时动效。
 
 ```text
 apps/
@@ -29,12 +29,14 @@ tests/e2e/       桌面及移动视口测试
 
 ## 本机运行
 
-需要 Node **24.22.0**（见 `.node-version`）和 pnpm **11.15.0**。SQLite 预编译模块下载不可用时需要本机 C++ 工具链。
+支持 Node.js **24.x** 和 **26.x**，使用 pnpm **11.15.0**。`.node-version` 默认选择 24.22.0，NAS 镜像仍使用同一版本。
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm dev
 ```
+
+**在同一目录切换 Node 24 和 26 时**，先停止服务，切换后在仓库根目录执行 `pnpm -r rebuild better-sqlite3`，再启动服务。两个版本的原生模块不通用，普通 `pnpm install` 可能复用旧文件，导致 `NODE_MODULE_VERSION` 不匹配。无法下载预编译模块时需要本机 C++ 工具链。
 
 打开 `http://127.0.0.1:5173`，Vite 将 `/api` 代理到 `127.0.0.1:3000`。在单一端口运行构建产物：
 
@@ -44,6 +46,13 @@ pnpm start
 ```
 
 打开 `http://127.0.0.1:3000`。默认服务只监听本机地址。显式 NAS 模式提供 HTTPS、管理认证和局域网来源限制，部署步骤见 [绿联 NAS 部署](docs/nas-deployment.md)。
+
+### 使用工作台
+
+- 首次打开「作业安排」时，未连接账号可点「查看演示作业」。演示只显示合成作业，点「退出演示」返回当前连接。桌面侧栏、手机页眉可核对孩子和目标学习机；手机从「更多」进入设置，再选「查看家庭与设备」。
+- 「日清单」按待完成和已完成分组。仅在每项待完成作业都有明确目标时长时显示合计；「不限」与未提供的值分开显示。用周日期条或「今天」换日期。
+- 切到「三日看板」查看所选日期及前后各一天；过去日期仍有待完成作业会提示遗漏。点任务查看全文，再点「返回作业列表」可回到原看板。查看整月安排请选「任务总览」。
+- 「整理今天的作业」打开草稿编辑页，保存草稿不会发送给学习机。真实提交和删除仍需本人预览、确认。
 
 ### 浏览器扩展
 
@@ -67,9 +76,12 @@ pnpm dev:extension
 | `GET/POST /api/v1/agent/drafts`         | 当前孩子草稿及版本；幂等创建、原子版本更新 |
 | `POST /api/v1/drafts/import`            | 事务导入，冲突不覆盖，重复内容幂等         |
 | `POST /api/v1/session/renewal`          | 指定扩展配对后验证并加密保存续期凭据       |
-| `POST/DELETE /api/v1/session`           | 一次性配对交接／删除本机会话               |
+| `POST /api/v1/session`                  | 一次性配对交接                             |
+| `DELETE /api/v1/session`                | 按请求体中的 `sessionId` 删除本机会话      |
 
 `POST /api/v1/session/pairing` 仅允许配置的扩展后台申请短期一次性配对，不向普通网页开放。
+
+删除会话时，目标 ID 不匹配返回 `409`，不会删除新会话。如果内存已断开但本机凭据清除失败，API 返回 `503`，设置页会提示检查本机存储并重试。不要把「未连接」或重启服务当作凭据已清除的确认。
 
 草稿默认保存到项目 `data/drafts.sqlite`；`DATABASE_PATH` 可指定路径，测试使用 `:memory:`。数据库迁移随构建部署。浏览器旧草稿通过“导入到本机后端”按钮导入，原件保留作备份；不会自动覆盖已编辑记录。目标时长支持不限及 10、15、20、30、40、50、60 分钟，提交要求支持不限、图片、音频、视频、音频或视频。旧数据缺少选项时保持“未设置”。业务日期为 `Asia/Shanghai`。
 
@@ -106,7 +118,7 @@ pnpm test:e2e               # 启动构建后的服务，桌面和移动视口�
 pnpm check:public           # 检查 Git 索引中的公开内容
 ```
 
-参阅 [贡献约定](CONTRIBUTING.md)、[测试记录](docs/testing.md) 和 [安全与数据边界](SECURITY.md)。CI 只使用合成数据，不需要真实账号。
+参阅 [贡献约定](CONTRIBUTING.md)、[测试记录](docs/testing.md) 和 [安全与数据边界](SECURITY.md)。CI 分别在 Node 24 和 26 上执行上述检查，只使用合成数据，不需要真实账号。
 
 ## 当前能力与后续边界
 

@@ -10,7 +10,10 @@ import { registerSync } from './sync';
 import { registerDrafts } from './drafts';
 import Fastify from 'fastify';
 import fastifyStatic from '@fastify/static';
-import { HomeworkResponseSchema } from '@xueersi/contracts';
+import {
+  HomeworkResponseSchema,
+  SessionRemovalSchema,
+} from '@xueersi/contracts';
 import { businessDate } from '@xueersi/domain';
 import {
   ConnectionRequiredError,
@@ -189,9 +192,19 @@ export async function buildApp(
       return reply.code(403).send({ error: { code: 'PAIRING_DENIED' } });
     }
   });
-  app.delete('/api/v1/session', async () => {
-    adapter.disconnect();
-    return { ok: true };
+  app.delete('/api/v1/session', async (request, reply) => {
+    const target = SessionRemovalSchema.safeParse(request.body);
+    if (!target.success)
+      return reply
+        .code(400)
+        .send({ error: { code: 'SESSION_TARGET_REQUIRED' } });
+    try {
+      if (!adapter.disconnectSession(target.data.sessionId))
+        return reply.code(409).send({ error: { code: 'SESSION_CHANGED' } });
+      return { ok: true };
+    } catch {
+      return reply.code(503).send({ error: { code: 'SESSION_CLEAR_FAILED' } });
+    }
   });
   app.get('/api/v1/homework', async (request, reply) => {
     try {

@@ -8,8 +8,14 @@ import {
   CardContent,
   CardFooter,
 } from '@/components/ui/card';
-import { durationOptions, requirementOptions } from '../homework/drafts';
-import { subjects } from '../homework/model';
+import { ShieldCheck, ShieldAlert } from 'lucide-react';
+import { ReviewSummary } from '@/components/workbench/review-summary';
+import { StatusBadge } from '@/components/workbench/shared';
+import {
+  durationOptions,
+  requirementOptions,
+  subjects,
+} from '../homework/model';
 import type { AgentController } from './controller';
 const labels = {
   awaiting_confirmation: '等待你本人确认',
@@ -24,32 +30,42 @@ const labels = {
 export function AgentReview({
   controller,
   status,
+  demo,
 }: {
   controller: AgentController;
   status: string;
+  demo: boolean;
 }) {
   const [, tick] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => tick((x) => x + 1), 1000);
     return () => clearInterval(timer);
   }, []);
-  const action = controller.view();
+  const action = demo ? null : controller.view();
+  const ReadyIcon = status === 'ready' ? ShieldCheck : ShieldAlert;
   return (
     <section aria-label="会话操作" className="flex flex-col gap-5">
       <header className="page-heading">
         <div>
           <h1>会话操作</h1>
-          <p>查询和草稿可在会话完成，真实提交与删除由你在此确认。</p>
+          <p>真实提交与删除由你在此确认。</p>
         </div>
       </header>
-      <p role="status">
-        {status === 'ready'
-          ? '会话工具已就绪'
-          : status === 'checking'
-            ? '正在检查会话工具…'
-            : status === 'unsupported'
-              ? '当前浏览器不支持会话工具，可继续使用普通网页。'
-              : '会话工具注册失败，请刷新页面重试。'}
+      <p
+        className="agent-notice"
+        role="status"
+        data-ready={(status === 'ready' && !demo) || undefined}
+      >
+        <ReadyIcon aria-hidden="true" />
+        {demo
+          ? '请退出演示后使用会话工具。'
+          : status === 'ready'
+            ? '会话工具已就绪'
+            : status === 'checking'
+              ? '正在检查会话工具…'
+              : status === 'unsupported'
+                ? '当前浏览器不支持会话工具，可继续使用普通网页。'
+                : '会话工具注册失败，请刷新页面重试。'}
       </p>
       {!action ? (
         <Card>
@@ -61,16 +77,29 @@ export function AgentReview({
           </CardHeader>
         </Card>
       ) : (
-        <Card>
-          <CardHeader>
+        <Card className="review-card">
+          <CardHeader className="form-card-header">
             <CardTitle>
               {action.kind === 'sync' ? '提交作业预览' : '删除作业预览'}
             </CardTitle>
-            <CardDescription>{labels[action.status]}</CardDescription>
+            <StatusBadge
+              tone={
+                action.status === 'accepted'
+                  ? 'success'
+                  : action.status === 'failed'
+                    ? 'error'
+                    : action.status === 'awaiting_confirmation' ||
+                        action.status === 'unknown'
+                      ? 'warning'
+                      : 'info'
+              }
+            >
+              {labels[action.status]}
+            </StatusBadge>
           </CardHeader>
-          <CardContent className="flex flex-col gap-5">
-            <dl className="grid grid-cols-2 gap-4">
-              {[
+          <CardContent>
+            <ReviewSummary
+              facts={[
                 ['孩子', action.summary.child],
                 ['设备', action.summary.device],
                 ['日期', action.summary.date],
@@ -87,17 +116,13 @@ export function AgentReview({
                     (o) => o.value === action.summary.submissionRequirement,
                   )?.label ?? '未提供',
                 ],
-              ].map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-sm text-muted-foreground">{label}</dt>
-                  <dd className="mt-1 break-words">{value}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="whitespace-pre-wrap break-words rounded-lg bg-muted p-4">
-              {action.summary.content}
-            </p>
-            <p className="text-sm text-muted-foreground">
+              ]}
+              content={action.summary.content}
+            />
+            <p
+              className="review-warning"
+              data-delete={action.kind === 'delete' || undefined}
+            >
               {action.kind === 'delete'
                 ? '删除后不可恢复。'
                 : '确认后会创建真实作业。'}
@@ -105,7 +130,7 @@ export function AgentReview({
             </p>
           </CardContent>
           {action.status === 'awaiting_confirmation' && (
-            <CardFooter className="flex flex-wrap gap-3">
+            <CardFooter className="review-actions">
               <Button
                 size="touch"
                 variant={action.kind === 'delete' ? 'destructive' : 'default'}

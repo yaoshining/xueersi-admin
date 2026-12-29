@@ -14,16 +14,24 @@ import {
 import { getJson } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
+import {
+  ArrowLeft,
+  CircleAlert,
+  CircleCheck,
+  Clock,
+  SquarePen,
+  X,
+} from 'lucide-react';
+import { ReviewSummary } from '@/components/workbench/review-summary';
+import { StatusBadge } from '@/components/workbench/shared';
 import {
   Card,
   CardHeader,
   CardTitle,
-  CardDescription,
   CardContent,
   CardFooter,
 } from '@/components/ui/card';
-import { durationOptions, requirementOptions } from './drafts';
+import { durationOptions, requirementOptions } from './model';
 const messages: Record<string, string> = {
   DRAFT_MISSING: '草稿已不存在，请返回列表。',
   TARGET_MISMATCH: '草稿孩子与当前授权孩子不一致，请核对账号和草稿。',
@@ -73,47 +81,97 @@ export async function syncRequest<T>(
     });
   }
 }
-export const statusLabels = {
-  sending: '发送中，请勿重复提交',
-  accepted: '官方已接受，学习机接收情况待核对',
-  failed: '官方拒绝，可检查后重新预览',
-  unknown: '结果不确定，请在学习机核对，勿重复提交',
-};
-export function Summary({ summary }: { summary: SyncSummary }) {
+const statuses = {
+  accepted: {
+    icon: CircleCheck,
+    label: '官方已接受',
+    detail: '学习机接收情况待核对',
+    tone: 'success',
+  },
+  failed: {
+    icon: X,
+    label: '官方拒绝',
+    detail: '可检查后重新预览',
+    tone: 'error',
+  },
+  unknown: {
+    icon: CircleAlert,
+    label: '结果不确定',
+    detail: '请在学习机核对，勿重复提交',
+    tone: 'warning',
+  },
+  sending: {
+    icon: Clock,
+    label: '发送中',
+    detail: '请勿重复提交',
+    tone: 'info',
+  },
+} as const;
+
+export function ResultBadge({
+  status,
+}: {
+  status: SyncRecord['status'] | 'not_sent';
+}) {
+  if (status === 'not_sent')
+    return <StatusBadge tone="info">未发送 · 需要重新预览确认</StatusBadge>;
+  const { tone, label, detail } = statuses[status];
   return (
-    <div className="space-y-5">
-      <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {[
-          ['孩子', summary.child],
-          ['目标学习机', summary.device],
-          ['学科 / 作业类型', summary.typeLabel],
-          ['作业日期', summary.draft.date],
-          [
-            '目标时长',
-            durationOptions.find(
-              (o) => o.value === String(summary.draft.targetMinutes),
-            )?.label,
-          ],
-          [
-            '提交要求',
-            requirementOptions.find(
-              (o) => o.value === summary.draft.submissionRequirement,
-            )?.label,
-          ],
-        ].map(([key, value]) => (
-          <div key={key}>
-            <dt className="text-sm text-muted-foreground">{key}</dt>
-            <dd className="mt-1 break-words font-medium">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <div>
-        <p className="text-sm text-muted-foreground">完整作业内容</p>
-        <p className="mt-2 whitespace-pre-wrap break-words rounded-xl bg-muted p-4">
-          {summary.draft.content}
+    <StatusBadge tone={tone}>
+      {label}，{detail}
+    </StatusBadge>
+  );
+}
+
+function RecordCard({ record }: { record: SyncRecord }) {
+  const { icon: Icon, label, detail, tone } = statuses[record.status];
+  const when = new Date(record.createdAt);
+  return (
+    <Card className="record-card">
+      <CardHeader className="form-card-header">
+        <CardTitle>
+          <h3 data-tone={tone}>
+            <Icon aria-hidden="true" />
+            {label}
+          </h3>
+        </CardTitle>
+        <time dateTime={when.toISOString()}>
+          {when.toLocaleString('zh-CN')}
+        </time>
+      </CardHeader>
+      <CardContent className="draft-copy">
+        <p>{record.summary.draft.content}</p>
+        <p className="page-note">
+          {record.summary.child} · {record.summary.device} · {detail}
         </p>
-      </div>
-    </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function Summary({ summary }: { summary: SyncSummary }) {
+  const { draft } = summary;
+  return (
+    <ReviewSummary
+      facts={[
+        ['孩子', summary.child],
+        ['目标学习机', summary.device],
+        ['作业日期', draft.date],
+        ['学科 / 作业类型', summary.typeLabel],
+        [
+          '目标时长',
+          durationOptions.find((o) => o.value === String(draft.targetMinutes))
+            ?.label,
+        ],
+        [
+          '提交要求',
+          requirementOptions.find(
+            (o) => o.value === draft.submissionRequirement,
+          )?.label,
+        ],
+      ]}
+      content={draft.content}
+    />
   );
 }
 export function SyncPage({
@@ -194,14 +252,23 @@ export function SyncPage({
     <>
       <header className="page-heading">
         <div>
-          <h1>同步作业</h1>
-          <p>先核对完整内容，确认后发送到所选学习机。</p>
+          <h1>{draftId ? '同步作业' : '同步记录'}</h1>
+          <p>
+            {draftId
+              ? '先核对完整内容，确认后发送。'
+              : '官方接受后，还需在学习机上核对。'}
+          </p>
         </div>
         <Button
           variant="outline"
           size="touch"
           render={<Link to={href('/drafts')} />}
         >
+          {draftId ? (
+            <ArrowLeft data-icon="inline-start" />
+          ) : (
+            <SquarePen data-icon="inline-start" />
+          )}
           查看作业草稿
         </Button>
       </header>
@@ -211,20 +278,18 @@ export function SyncPage({
         </Alert>
       )}
       {draftId && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{preview ? '提交前确认' : '作业同步'}</CardTitle>
-            <CardDescription>
-              {demo
-                ? '演示模式不会发送真实作业。'
-                : '每次确认只提交一条；正文上限 300 字，作业类型采用当前学科的「其他」。'}
-            </CardDescription>
+        <Card className="review-card">
+          <CardHeader className="form-card-header">
+            <CardTitle>
+              {preview ? '提交前确认' : result ? '提交结果' : '作业同步'}
+            </CardTitle>
+            {preview && <StatusBadge tone="warning">等待本人确认</StatusBadge>}
           </CardHeader>
           <CardContent>
             {preview ? (
               <>
                 <Summary summary={preview.summary} />
-                <p className="page-note">
+                <p className="review-warning">
                   预览于{' '}
                   {new Date(preview.expiresAt).toLocaleTimeString('zh-CN')}{' '}
                   失效。确认后将创建真实作业，本页不提供撤销。
@@ -232,40 +297,47 @@ export function SyncPage({
               </>
             ) : result ? (
               <div role="status">
-                <Badge variant="secondary">{statusLabels[result.status]}</Badge>
+                <ResultBadge status={result.status} />
                 <div className="mt-5">
                   <Summary summary={result.summary} />
                 </div>
               </div>
             ) : (
-              <p>
-                {busy
-                  ? '正在处理，请勿重复操作…'
-                  : '点击生成预览，核对孩子、设备及所有作业选项。'}
-              </p>
+              <div className="flex flex-col gap-3">
+                <p>
+                  {demo
+                    ? '演示模式不会发送真实作业。'
+                    : '每次确认只提交一条；正文上限 300 字，作业类型采用当前学科的「其他」。'}
+                </p>
+                <p>
+                  {busy
+                    ? '正在处理，请勿重复操作…'
+                    : '点击生成预览，核对孩子、设备及所有作业选项。'}
+                </p>
+              </div>
             )}
           </CardContent>
-          <CardFooter className="flex-wrap gap-3">
-            {preview ? (
-              <>
-                <Button
-                  size="touch"
-                  disabled={busy || demo}
-                  onClick={() => void confirm()}
-                >
-                  确认提交这条作业
-                </Button>
-                <Button
-                  variant="outline"
-                  size="touch"
-                  disabled={busy}
-                  onClick={() => void cancel()}
-                >
-                  取消本次提交
-                </Button>
-              </>
-            ) : (
-              !result && (
+          {!result && (
+            <CardFooter className="review-actions">
+              {preview ? (
+                <>
+                  <Button
+                    size="touch"
+                    disabled={busy || demo}
+                    onClick={() => void confirm()}
+                  >
+                    确认提交这条作业
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="touch"
+                    disabled={busy}
+                    onClick={() => void cancel()}
+                  >
+                    取消本次提交
+                  </Button>
+                </>
+              ) : (
                 <Button
                   size="touch"
                   disabled={busy || demo}
@@ -273,13 +345,15 @@ export function SyncPage({
                 >
                   生成提交预览
                 </Button>
-              )
-            )}
-          </CardFooter>
+              )}
+            </CardFooter>
+          )}
         </Card>
       )}
-      <section aria-label="同步记录" className="mt-8 space-y-4">
-        <h2 className="text-xl font-semibold">同步记录</h2>
+      <section aria-label="同步记录" className="sync-records">
+        <h2 className={draftId ? 'text-xl font-semibold' : 'sr-only'}>
+          同步记录
+        </h2>
         {demo ? (
           <p>演示模式不显示真实同步记录。</p>
         ) : records.isError ? (
@@ -294,20 +368,7 @@ export function SyncPage({
           </p>
         ) : (
           records.data.items.map((item) => (
-            <Card key={item.id}>
-              <CardHeader>
-                <CardTitle>{statusLabels[item.status]}</CardTitle>
-                <CardDescription>
-                  {new Date(item.createdAt).toLocaleString('zh-CN')} ·{' '}
-                  {item.summary.child} · {item.summary.device}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="whitespace-pre-wrap break-words">
-                  {item.summary.draft.content}
-                </p>
-              </CardContent>
-            </Card>
+            <RecordCard key={item.id} record={item} />
           ))
         )}
       </section>

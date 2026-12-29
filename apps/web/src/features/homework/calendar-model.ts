@@ -15,6 +15,14 @@ export function shiftMonth(date: string, delta: number) {
     .toISOString()
     .slice(0, 10);
 }
+export function orderedDayTasks(items: Homework[], date: string) {
+  return items
+    .filter((item) => item.date === date)
+    .sort(
+      (a, b) =>
+        Number(a.status === 'completed') - Number(b.status === 'completed'),
+    );
+}
 export function daySummary(items: Homework[], date: string, today: string) {
   const tasks = items.filter((item) => item.date === date),
     total = tasks.length,

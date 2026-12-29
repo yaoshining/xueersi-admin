@@ -93,6 +93,7 @@ export interface SessionVault {
 export class ReadonlyTalAdapter {
   #session: SessionHandoff | null = null;
   #sessionId = '';
+  #pendingRemovalId = '';
   #generation = 0;
   #expiresAt = 0;
   #verified = false;
@@ -139,6 +140,7 @@ export class ReadonlyTalAdapter {
   #activate(session: SessionHandoff) {
     this.#session = session;
     this.#sessionId = randomUUID();
+    this.#pendingRemovalId = '';
     this.#reason = undefined;
     this.#verified = false;
     this.#retryAt = 0;
@@ -258,6 +260,9 @@ export class ReadonlyTalAdapter {
           canRead: false,
           canWrite: false,
           ...(this.#reason ? { reason: this.#reason } : {}),
+          ...(this.#pendingRemovalId
+            ? { pendingRemovalId: this.#pendingRemovalId }
+            : {}),
         };
   }
   #childId() {
@@ -280,11 +285,20 @@ export class ReadonlyTalAdapter {
     for (const c of this.#controllers) c.abort();
     this.#controllers.clear();
   }
+  disconnectSession(sessionId: string) {
+    if (!sessionId || sessionId !== (this.#sessionId || this.#pendingRemovalId))
+      return false;
+    this.disconnect();
+    return true;
+  }
   disconnect() {
+    const target = this.#sessionId || this.#pendingRemovalId;
     this.shutdown();
     this.#reason = undefined;
     this.#pairingKey = undefined;
+    this.#pendingRemovalId = target;
     this.#vault?.clear();
+    this.#pendingRemovalId = '';
   }
   #expire() {
     this.disconnect();

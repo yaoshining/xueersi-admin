@@ -1,0 +1,408 @@
+/* 一周保持七列；有多项作业的周按内容增高，全屏保留更宽松的阅读区。 */
+.task-calendar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.task-calendar:fullscreen {
+  background: var(--background);
+  color: var(--foreground);
+  padding: clamp(16px, 3vw, 40px);
+  overflow: auto;
+}
+.task-calendar:fullscreen > * {
+  flex: none;
+}
+.task-calendar [data-state='complete'] {
+  --state-color: var(--status-success);
+}
+.task-calendar [data-state='missed'] {
+  --state-color: var(--status-warning);
+}
+.task-calendar [data-state='pending'] {
+  --state-color: var(--status-info);
+}
+.calendar-month-toolbar,
+.calendar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.calendar-month-toolbar h2 {
+  font-size: 1.5rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.calendar-month-toolbar svg {
+  width: 19px;
+  height: 19px;
+}
+.calendar-actions button {
+  min-width: 98px;
+}
+.calendar-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(230px, 1fr);
+  gap: 22px;
+  align-items: center;
+  padding: 19px clamp(22px, 3vw, 42px);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+.calendar-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.calendar-summary dd {
+  margin-top: 4px;
+  color: var(--state-color, var(--foreground));
+  font: 700 1.875rem/1.15 var(--number-font);
+  font-variant-numeric: tabular-nums;
+}
+.calendar-progress {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+.calendar-progress,
+.calendar-empty-month {
+  font-size: 0.875rem;
+  color: var(--brand);
+}
+.calendar-progress progress {
+  appearance: none;
+  grid-row: 2;
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 7px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  background: var(--muted);
+  color: var(--status-success);
+}
+.calendar-progress progress::-webkit-progress-bar {
+  background: var(--muted);
+}
+.calendar-progress progress::-webkit-progress-value {
+  background: var(--status-success);
+  border-radius: 4px;
+}
+.calendar-progress progress::-moz-progress-bar {
+  background: var(--status-success);
+  border-radius: 4px;
+}
+.calendar-legend,
+.calendar-legend span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.calendar-legend {
+  gap: 14px 32px;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+.calendar-legend span::before,
+.month-day:not([data-state='empty']) .month-day-number::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--state-color, currentColor);
+}
+.month-grid {
+  --gap: 8px;
+}
+.month-weekdays,
+.month-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.month-weekdays {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  text-align: center;
+  padding-bottom: 8px;
+}
+.month-days {
+  grid-auto-rows: minmax(88px, auto);
+}
+.task-calendar:fullscreen .month-days {
+  grid-auto-rows: minmax(185px, auto);
+}
+.month-day {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+.month-day[data-state='missed'] {
+  background: var(--status-warning-bg);
+}
+.month-day[data-today] {
+  background: var(--accent);
+  border-color: var(--brand);
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+.month-date-link {
+  display: block;
+  border-radius: 6px;
+}
+.month-date-link:hover {
+  color: var(--brand);
+  text-decoration: underline;
+}
+.month-day-number,
+.month-day-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.month-day-number::after {
+  margin-left: auto;
+}
+.month-day-number small {
+  font-size: 0.75rem;
+  color: var(--brand);
+}
+.month-date-value {
+  font-weight: 500;
+}
+.month-day-summary {
+  justify-content: space-between;
+  color: var(--state-color);
+  font-size: 0.8125rem;
+}
+.month-day-state {
+  font-size: 0.75rem;
+}
+.calendar-day-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.calendar-task {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 7px;
+  border-radius: 7px;
+  background: var(--muted);
+}
+.calendar-task[data-state='complete'] {
+  background: var(--accent);
+}
+.calendar-task[data-state='missed'] {
+  background: var(--card);
+}
+.calendar-task-meta,
+.calendar-task-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+.calendar-task-status {
+  color: var(--state-color);
+}
+.calendar-task-status svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.calendar-task-meta > span:first-child {
+  white-space: nowrap;
+}
+.calendar-task-content {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.calendar-day-tasks[data-single] .calendar-task {
+  flex-direction: row;
+  align-items: baseline;
+  padding: 0;
+  background: transparent;
+}
+.calendar-day-tasks[data-single] .calendar-task-content {
+  -webkit-line-clamp: 1;
+  min-width: 0;
+}
+.calendar-day-tasks[data-single] .calendar-task-status {
+  display: none;
+}
+.calendar-day-tasks[data-single] .calendar-task-meta {
+  color: inherit;
+  font-size: 0.875rem;
+}
+.calendar-day-tasks[data-single] .calendar-task-meta::after {
+  content: '·';
+}
+.calendar-task:hover {
+  color: var(--brand);
+  text-decoration: underline;
+}
+.calendar-task-expanded .calendar-task-content {
+  display: block;
+  white-space: pre-wrap;
+  font-size: 1rem;
+}
+.calendar-task-expanded {
+  padding: 14px;
+  border: 1px solid var(--border);
+}
+.calendar-expanded-tasks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.calendar-more {
+  width: 100%;
+  min-width: 0;
+  padding-inline: 2px;
+}
+.calendar-more-mobile {
+  display: none;
+}
+@media (max-width: 1260px) {
+  .calendar-day-tasks .calendar-task-status span,
+  .month-day-state {
+    display: none;
+  }
+  .month-day {
+    padding-inline: 6px;
+  }
+  .month-grid {
+    --gap: 5px;
+  }
+  .calendar-overview {
+    gap: 12px;
+    padding: 16px;
+  }
+  .calendar-summary {
+    font-size: 0.8125rem;
+  }
+}
+@media (max-width: 700px) {
+  .task-calendar {
+    gap: 12px;
+  }
+  .calendar-month-toolbar,
+  .calendar-month-toolbar > div {
+    gap: 2px;
+  }
+  .calendar-month-toolbar h2 {
+    font-size: 1.125rem;
+  }
+  .calendar-month-toolbar > div:first-child {
+    margin-left: -12px;
+  }
+  .calendar-actions button {
+    min-width: 44px;
+    padding: 0 12px;
+  }
+  .calendar-actions button:first-child {
+    border: 0;
+    background: transparent;
+  }
+  .calendar-actions span {
+    display: none;
+  }
+  .calendar-overview {
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: 16px;
+    gap: 8px;
+    padding: 12px;
+  }
+  .calendar-summary {
+    grid-template-columns: auto auto auto auto;
+    justify-content: space-between;
+    font-size: 0.75rem;
+  }
+  .calendar-summary dd {
+    font-size: 1.375rem;
+  }
+  .calendar-progress {
+    gap: 6px;
+  }
+  .month-weekdays {
+    font-size: 0.75rem;
+    padding-bottom: 5px;
+  }
+  .month-grid {
+    --gap: 3px;
+  }
+  .month-days {
+    grid-auto-rows: minmax(67px, auto);
+  }
+  .task-calendar:fullscreen .month-days {
+    grid-auto-rows: minmax(112px, auto);
+  }
+  .month-day {
+    padding: 4px 3px;
+    gap: 2px;
+    border-radius: 8px;
+  }
+  .month-day-number {
+    font-size: 0.8125rem;
+    gap: 2px;
+  }
+  .month-day-number small,
+  .completion-unit {
+    display: none;
+  }
+  .month-day-summary {
+    font-size: 0.75rem;
+  }
+  .calendar-day-tasks:not([data-single]),
+  .calendar-more-desktop,
+  .calendar-day-tasks[data-single] .calendar-task-meta {
+    display: none;
+  }
+  .calendar-more-mobile {
+    display: flex;
+    font-size: 0.8125rem;
+  }
+  .calendar-day-tasks[data-single] .calendar-task-content {
+    display: block;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .calendar-legend {
+    gap: 10px;
+    justify-content: space-between;
+    font-size: 0.75rem;
+  }
+  .calendar-legend span {
+    gap: 5px;
+  }
+  .calendar-expanded-tasks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

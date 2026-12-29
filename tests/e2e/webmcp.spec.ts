@@ -278,6 +278,58 @@ test('删除预览只由网页确认，未知结果不能再次确认', async ({
   );
   expect(writes).toBe(1);
 });
+test('返回演示会话不展示在真实模式生成的待确认内容', async ({ page }) => {
+  await setup(page);
+  const content = '合成的待确认内容';
+  await page.route('**/api/v1/sync/preview', (r) =>
+    r.fulfill({
+      json: {
+        ticketId: 'synthetic-preview',
+        secret: 'synthetic-secret',
+        expiresAt: Date.now() + 300000,
+        summary: {
+          child: '合成孩子',
+          device: '合成学习机',
+          typeLabel: '数学 · 其他',
+          draft: {
+            id: 'synthetic-draft',
+            childId: 'synthetic-child',
+            date: '2026-10-17',
+            subject: 'math',
+            content,
+            targetMinutes: 15,
+            submissionRequirement: 'image',
+          },
+        },
+      },
+    }),
+  );
+  let writes = 0;
+  await page.route('**/api/v1/sync/confirm', (r) => {
+    writes++;
+    return r.abort();
+  });
+  await page.goto('/assistant?demo=1');
+  await page.getByRole('button', { name: '退出演示' }).click();
+  await expect(page.getByText('会话工具已就绪')).toBeVisible();
+  const contextRef = (await call(page, 'get_task_context')).data.contextRef;
+  await call(page, 'preview_task_action', {
+    contextRef,
+    kind: 'sync',
+    draftId: 'synthetic-draft',
+  });
+  const confirm = page.getByRole('button', { name: '确认提交这条作业' });
+  await expect(confirm).toBeVisible();
+  await expect(page.getByText(content)).toBeVisible();
+  // 预览会导航到核对页。回退到退出演示前的历史项，不能靠重载清空内存实现隔离。
+  await page.goBack();
+  await page.goBack();
+  await expect(page.getByText('请退出演示后使用会话工具。')).toBeVisible();
+  await expect(confirm).toHaveCount(0);
+  await expect(page.getByText(content)).toHaveCount(0);
+  expect(writes).toBe(0);
+});
+
 test('不支持 WebMCP 时普通网页继续可用', async ({ page }) => {
   await page.goto('/assistant');
   await expect(
